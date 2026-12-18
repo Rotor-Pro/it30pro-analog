@@ -1,0 +1,43 @@
+# Trying it on a flash
+
+What has been seen on a real flash, and what has not:
+
+| | Real flash | Emulator |
+|---|---|---|
+| iT30Pro F | yes, in M with nothing on the shoe | yes |
+| iT30Pro C, N, S, O, L | **never** | yes |
+| iT30Pro F on a Fujifilm digital camera | yes: Godox's own screen comes back | the screen and dial only, with the camera flag set by hand |
+| the other five on a digital camera | **never** | the same |
+
+If you try one of the untested ones, please report what you find, with the model and firmware version.
+
+The installer:
+
+| | |
+|---|---|
+| The page's patcher | makes all six images byte for byte as `tools/build.py` does (`test/installer.html`) |
+| The page's sender | its packets are the ones `tools/flash.py` sends, checked for all six images against a simulated flash |
+| `tools/patch.py` | makes all six images byte for byte as `tools/build.py` does, from Godox's archive or the `.bin` in it |
+| `tools/flash.py` | has written an iT30Pro F, which worked afterwards |
+| The page itself, from a browser to a real flash | Chrome on macOS has written an iT30Pro F, which worked afterwards |
+| An interrupted transfer | **never tried** |
+| The download that starts when you choose your flash | works in Chrome on macOS |
+| Windows | **not yet tried**; Chrome and Edge need no driver for this kind of device |
+| Linux | **not yet tried**; needs the rule in `tools/70-godox-update.rules`, which the page shows in step 5 |
+| The walkthrough of step 5 | pictures of the stock firmware in the emulator; what the flash shows after Upgrade is not in them |
+
+## A short check after flashing
+
+1. Menu → Device Info shows `X1.0x` instead of `V1.0x`.
+2. M, nothing on the shoe: our screen. SET goes round, the dial changes what is selected.
+3. Fire at 1/1, 1/8 and 1/64: the light changes by what the screen says. A flash meter, or a digital camera in manual
+   with a plain sync cable, will do.
+4. Swipe up: settings. Swipe down: back. On the main page, swipe down: Godox's panel.
+5. Touch on: drag a strip, tap a neighbour. Touch off: taps do nothing.
+6. Switch off and on: your settings and Godox's are still there.
+7. TTL and Multi look and work as before.
+8. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
+9. Wireless, both as master and as receiver.
+
+If the flash does not start: switch it off, hold MENU, plug in USB, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
+is not part of the update file, and the patch does not touch it.

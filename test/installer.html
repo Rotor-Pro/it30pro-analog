@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Installer tests — it30pro-analog</title>
+<style>body{font:14px/1.5 ui-monospace,Menlo,monospace;margin:24px;white-space:pre-wrap} .bad{color:#c2311c;font-weight:600} h1{font:600 18px system-ui}</style>
+<h1>docs/installer, checked against firmware/ and out/</h1>
+<div id="log">Serve the repository (python3 -m http.server) and open this page through it. Needs the stock files in
+firmware/ and the images tools/build.py made in out/.
+</div>
+<script src="../docs/installer/patches.js"></script>
+<script src="../docs/installer/patch.js"></script>
+<script src="../docs/installer/send.js"></script>
+<script>
+'use strict';
+// Per model: the page's patcher makes, byte for byte, the image tools/build.py made; the sender's packets
+// reach a simulated flash complete and in order; and the things that must be refused are refused.
+const log = document.getElementById('log'), results = [];
+function check(ok, text) { results.push(ok); log.insertAdjacentHTML('beforeend', `<div class="${ok ? '' : 'bad'}">  ${ok ? 'ok ' : '***'} ${text}</div>`); }
+const get = async path => { const r = await fetch(path); if (!r.ok) throw new Error(path + ' is missing'); return new Uint8Array(await r.arrayBuffer()); };
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/** A flash in update mode, as far as the protocol goes: checks every frame, collects what it is sent. */
+function fakeFlash(id, opts = {}) {
+  const inbox = [], f = { memory: new Uint8Array(G3.PAYLOAD).fill(0xFF), state: 'idle', faults: [], blocks: 0, packets: [] };
+  let head = null, part = 0;
+  const answer = cmd => { const d = new Uint8Array(57); d.set(Array.from('Godox_iap_Device', c => c.charCodeAt(0))); inbox.push(g3Frame(cmd, d)); };
+  f.io = {
+    async write(p) {
+      f.packets.push(p.slice());
+      if (p.length !== 64) { f.faults.push('a report of ' + p.length + ' bytes'); return; }
+      if (head) {                                  // inside a block: plain data
+        f.memory.set(p, head.n * 1024 + part * 64);
+        if (++part < 16) return;
+        let sum = 0;
+        for (let i = 0; i < 1024; i++) sum += f.memory[head.n * 1024 + i];
+        if (sum !== head.sum) f.faults.push('block ' + head.n + ': wrong sum');
+        head = null; f.blocks++;
+        if (opts.silentAt !== f.blocks) answer(0x05);
+        return;
+      }
+      if (p.every(b => b === 0)) { if (f.state !== 'idle') f.faults.push('zero report out of place'); f.state = 'zero'; return; }
+      if (!g3FrameOk(p)) { f.faults.push('a frame with a wrong sum'); return; }
+      const dv = new DataView(p.buffer, p.byteOffset, 64);
+      if (p[2] === 0xA0) { if (id) { const d = new Uint8Array(57); d.set(Array.from(id, c => c.charCodeAt(0))); inbox.push(g3Frame(0xA1, d)); } }
+      else if (p[2] === 0x00) { if (f.state !== 'zero') f.faults.push('00 out of place'); f.state = 'started'; answer(0x01); }
+      else if (p[2] === 0x02) { if (f.state !== 'started') f.faults.push('02 out of place'); f.state = 'erased'; f.memory.fill(0xFF); answer(0x03); }
+      else if (p[2] === 0x08) {
+        if (f.state !== 'erased') f.faults.push('a block before the erase');
+        head = { n: dv.getUint32(3, false), sum: dv.getUint32(7, false) }; part = 0;
+        if (head.n !== f.blocks) f.faults.push('block ' + head.n + ' out of order');
+        if (head.n >= 672) { f.faults.push('block ' + head.n + ' is outside the image'); head = null; }
+      } else f.faults.push('unknown command ' + p[2].toString(16));
+    },
+    read: ms => new Promise(r => inbox.length ? r(inbox.shift()) : setTimeout(() => r(inbox.shift() || null), Math.min(ms, 5))),
+    close() {},
+  };
+  return f;
+}
+
+(async () => {
+  try {
+    log.textContent = '';
+    check(hex(md5(new TextEncoder().encode('abc'))) === '900150983cd24fb0d6963f7d28e17f72' && hex(md5(new Uint8Array(0))) === 'd41d8cd98f00b204e9800998ecf8427e', 'MD5 gives the known values');
+    const packetSums = {};
+    for (const letter in PATCHES) {
+      const m = PATCHES[letter];
+      log.insertAdjacentHTML('beforeend', `<div>${m.name}</div>`);
+      const stock = await get(`../firmware/${m.name}.bin`), built = await get(`../out/${m.name}_analog_v${PATCH_VERSION}.bin`);
+      check(look(stock).kind === 'stock' && look(stock).letter === letter, 'the stock file is recognised');
+      check(look(built).kind === 'patched' && look(built).letter === letter, 'the built image is recognised as patched');
+      let made = null, why = '';
+      try { made = applyPatch(stock, letter); } catch (e) { why = e.message; }
+      check(made && same(made, built), 'the page makes the image tools/build.py made, byte for byte' + (why ? ' (' + why + ')' : made ? `, ${countChanged(stock, made)} bytes changed` : ''));
+      const other = Object.keys(PATCHES).find(k => k !== letter);
+      let refused = false;
+      try { applyPatch(stock, other); } catch (e) { refused = true; }
+      check(refused, 'another model\'s patch is refused for this file');
+      const zip = await fetch(`../firmware/${m.zip}`).then(r => r.ok ? r.arrayBuffer() : null);
+      if (zip) {                                     // Godox's archive, if it is there too
+        const inside = await unzip(new Uint8Array(zip));
+        check(look(new Uint8Array(zip)).kind === 'zip' && inside.length === 1 && same(inside[0].bytes, stock), `the firmware comes out of ${m.zip} unchanged`);
+      }
+      const bent = stock.slice(); bent[0x5000] ^= 1;
+      check(look(bent).kind === 'other', 'a file with one changed bit is not taken for Godox\'s');
+
+      const flash = fakeFlash(m.name.slice(0, 8));
+      check(await g3Identify(flash.io) === m.name.slice(0, 8), 'the simulated flash names its model');
+      let phases = [], res = null;
+      try { res = await g3Send(flash.io, built, (p, d) => { if (phases[phases.length - 1] !== p) phases.push(p); }, 300); } catch (e) { why = e.message; }
+      check(res && res.blocks === 672 && !res.odd.length && phases.join() === 'start,erase,write', 'the transfer runs through: 672 blocks');
+      check(!flash.faults.length, 'the flash found nothing wrong with any packet' + (flash.faults.length ? ': ' + flash.faults.slice(0, 3).join('; ') : ''));
+      check(same(flash.memory, built.subarray(0, G3.PAYLOAD)), 'what arrived is the image, and none of the trailer');
+      const sent = flash.packets.slice(1);           // without the A0 of the identify
+      check(sent.length === 3 + 672 * 17, 'nothing is sent besides the 11427 packets');
+      const all = new Uint8Array(sent.length * 64); sent.forEach((p, i) => all.set(p, i * 64));
+      packetSums[m.name] = hex(md5(all));
+    }
+    const rule = await fetch('../tools/70-godox-update.rules').then(r => r.ok ? r.text() : '');
+    check(rule.trim() === LINUX_RULE && LINUX_COMMAND.includes(LINUX_RULE), 'the Linux rule on the page is the one in tools/');
+    check(parseInt(/idVendor\}=="(\w+)"/.exec(rule)[1], 16) === G3.VID && parseInt(/idProduct\}=="(\w+)"/.exec(rule)[1], 16) === G3.PID, 'it names the flash in update mode');
+    const UA = {
+      'Chrome on Windows': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', false],
+      'Edge on Windows': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0', false],
+      'Firefox on Windows': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0', false],
+      'Chrome on a Mac': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', false],
+      'Safari on a Mac': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', false],
+      'Chrome on Android': ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', false],
+      'Chrome on ChromeOS': ['Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', false],
+      'Chrome on Linux': ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', true],
+      'Firefox on Ubuntu': ['Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0', true],
+    };
+    for (const who in UA) check(onLinux(UA[who][0]) === UA[who][1], `${who} ${UA[who][1] ? 'sees' : 'does not see'} the Linux texts`);
+    log.insertAdjacentHTML('beforeend', '<div>what must stop</div>');
+    const f = await get(`../out/${PATCHES.F.name}_analog_v${PATCH_VERSION}.bin`);
+    const mute = fakeFlash('iT30ProF', { silentAt: 300 });
+    let err = null;
+    try { await g3Send(mute.io, f, () => {}, 200); } catch (e) { err = e; }
+    check(err instanceof G3Error && err.done === 299 && err.erased, 'a flash that stops answering at block 300 ends the transfer, and says where');
+    check(await g3Identify(fakeFlash(null).io) === null, 'a flash that does not name its model gets no answer invented');
+    const short = f.slice(0, f.length - 1024);
+    err = null;
+    try { await g3Send(fakeFlash('iT30ProF').io, short, () => {}, 200); } catch (e) { err = e; }
+    check(err instanceof G3Error && !err.erased, 'a cut file is refused before anything is sent');
+    const junk = f.slice(); junk[4] = 0; junk.set(md5(junk.subarray(0, G3.PAYLOAD)), G3.PAYLOAD);
+    const jf = fakeFlash('iT30ProF');
+    err = null;
+    try { await g3Send(jf.io, junk, () => {}, 200); } catch (e) { err = e; }
+    check(err instanceof G3Error && !jf.packets.length, 'a file that does not start like firmware is refused, even with a right checksum');
+    log.insertAdjacentHTML('beforeend', `<div>${results.every(x => x) ? 'all ' + results.length + ' checks passed' : results.filter(x => !x).length + ' of ' + results.length + ' checks FAILED'}</div>`);
+    log.insertAdjacentHTML('beforeend', '<div>MD5 of everything sent, per image (compare: python3 tools/flash.py out/… --packets)\n' + Object.entries(packetSums).map(([k, v]) => '  ' + k + '  ' + v).join('\n') + '</div>');
+    window.RESULT = { ok: results.every(x => x), n: results.length, packetSums };
+  } catch (e) {
+    log.insertAdjacentHTML('beforeend', `<div class="bad">${e.message}</div>`);
+    window.RESULT = { ok: false, error: e.message };
+  }
+})();
+</script>
+</html>

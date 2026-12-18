@@ -1,0 +1,36 @@
+show start
+dial 1
+show wheel up: more power
+set
+dial -2
+show SET, two down: f/4
+set
+dial 1
+show SET, up: the distance, farther
+set
+dial 2
+show SET, two up: the aperture, the distance stays
+swipe up
+show settings
+dial 3
+set
+dial 1
+set
+show ISO 800, thirds, on compensation
+dial 4
+show compensation +1.3: the distance stays, the power gives it
+swipe down
+show back
+set
+show SET: the power; nothing jumps
+swipe up
+set
+set
+set
+dial 1
+show touch on
+set
+dial 1
+set
+dial 1
+show light, then touch off and round again

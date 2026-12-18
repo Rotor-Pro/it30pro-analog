@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install — it30pro-analog</title>
+<meta name="description" content="Puts a screen for film cameras on the Godox iT30 Pro flash: power, aperture and distance in M. Unofficial.">
+<style>
+  :root{
+    --page:#eceef1; --sheet:#ffffff; --ink:#0f1215; --soft:#59606a; --rule:#d6dae0; --wash:#f4f5f7;
+    --act:#fd9f0a; --act-ink:#000; --act-text:#b35f00; --ok:#1e8f43; --bad:#c2311c; --note:#1f6fb5;
+    --sans:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--page)}
+  body{margin:0;color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:70px}
+  a{color:var(--act-text)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;padding:26px 0 0;font-size:14px;color:var(--soft)}
+  .mark{font:600 14px/1 var(--mono);letter-spacing:.02em;color:var(--ink)}
+  .lead{padding:52px 0 40px;max-width:640px}
+  h1{font-size:clamp(34px,5vw,52px);line-height:1.04;letter-spacing:-.025em;font-weight:600;margin:0 0 18px}
+  .lead p{font-size:18px;color:var(--soft);margin:0;max-width:34em}
+  .lead b{color:var(--ink);font-weight:600}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:76px;align-items:start}
+
+  /* the steps */
+  ol.steps{list-style:none;margin:0;padding:0;counter-reset:step}
+  .step{counter-increment:step;display:grid;grid-template-columns:56px minmax(0,1fr);border-top:1px solid var(--rule);padding:22px 0 24px}
+  .step:last-child{border-bottom:1px solid var(--rule)}
+  .step::before{content:counter(step);font:600 30px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--rule);padding-top:1px}
+  .step.now::before{color:var(--ink)}
+  .step.done::before{content:"✓";color:var(--ok);font-size:26px}
+  .step h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.3}
+  .step.wait h2{color:#a3a9b1}
+  .body{display:none;margin-top:12px}
+  .step.now .body{display:block}
+  .result{display:none;color:var(--soft);font-size:15px;margin-top:3px}
+  .step.done .result{display:block}
+  .result code,.body code{font:13.5px/1.4 var(--mono);background:var(--wash);padding:1px 5px;border-radius:4px;color:var(--ink)}
+  .step p{margin:0 0 12px;max-width:33em}
+  .small{font-size:14.5px;color:var(--soft)}
+  .change{background:none;border:0;padding:0;margin-left:8px;font:inherit;font-size:14px;color:var(--act-text);text-decoration:underline;cursor:pointer}
+
+  .models{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+  .model{font:inherit;text-align:left;background:var(--sheet);border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.25}
+  .model b{display:block;font-size:17px;font-weight:600}
+  .model span{font-size:13.5px;color:var(--soft)}
+  .model:hover{border-color:#aab0b8}
+  .btn{font:600 16px/1 var(--sans);border:0;border-radius:10px;padding:14px 20px;cursor:pointer;background:var(--act);color:var(--act-ink)}
+  .btn:hover{filter:brightness(1.05)}
+  .btn.plain{background:var(--sheet);border:1.5px solid var(--rule);color:var(--ink);font-weight:500}
+  .btn.plain:hover{border-color:#aab0b8;filter:none}
+  .btn:focus-visible,.model:focus-visible,.tab:focus-visible,.change:focus-visible{outline:2.5px solid var(--note);outline-offset:2px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  .drop{border:2px dashed #b9bfc7;border-radius:14px;padding:30px 20px;text-align:center;background:var(--sheet);margin-bottom:12px}
+  .drop.over{border-color:var(--act);background:#fff8ec}
+  .drop b{display:block;font-size:17px;font-weight:600;margin-bottom:2px}
+  .drop span{color:var(--soft);font-size:14.5px}
+  .msg{border-left:3px solid var(--bad);background:#fbeeeb;padding:11px 14px;border-radius:0 8px 8px 0;margin:0 0 12px;font-size:15px;max-width:34em}
+  .msg b{display:block}
+  .msg.info{border-color:var(--note);background:#eaf2fa}
+  .term{margin:-12px 0 32px;max-width:760px;font-size:15.5px;color:var(--soft)}
+  .term b{color:var(--ink);font-weight:600}
+  .term code{font:13.5px/1.4 var(--mono)}
+  .linux{margin-bottom:18px}
+  .linux pre{font:13px/1.5 var(--mono);background:#15171a;color:#e8eaed;border-radius:8px;padding:12px 14px;margin:10px 0;white-space:pre-wrap;word-break:break-word}
+  .linux p{font-size:14px;color:var(--soft);margin:10px 0 0}
+  .how{margin:0 0 14px;padding:0;list-style:none;counter-reset:how}
+  .how li{counter-increment:how;position:relative;padding-left:26px;margin-bottom:6px;max-width:33em}
+  .how li::before{content:counter(how) ".";position:absolute;left:0;color:var(--soft);font-variant-numeric:tabular-nums}
+  kbd{font:600 13px/1 var(--mono);border:1.5px solid var(--ink);border-radius:5px;padding:2px 6px}
+  .bar{height:10px;border-radius:5px;background:var(--rule);overflow:hidden;margin:6px 0 8px;max-width:420px}
+  .bar i{display:block;height:100%;width:0;background:var(--act);transition:width .25s linear}
+  .phase{font-size:15px;font-variant-numeric:tabular-nums}
+  .after{margin:14px 0 0;padding:14px 16px;background:var(--sheet);border-radius:12px;border:1px solid var(--rule);max-width:34em}
+  .after h3{font-size:15px;margin:0 0 6px;font-weight:600}
+  .after ul{margin:0;padding-left:18px;font-size:15px}
+
+  /* the flash */
+  .flash{position:sticky;top:28px}
+  .back{background:#15171a;border-radius:46px;padding:20px 20px 16px}
+  .glass{width:480px;height:258px;border-radius:33px;background:#000 url(img/overview.png?v=a1a7a9e0) no-repeat;background-size:1023px 579px;background-position:-21px -21px}
+  .tabs{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .tab{font:500 13.5px/1 var(--sans);color:#9aa1aa;background:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+  .tab[aria-selected=true]{background:#2a2e33;color:#fff}
+  .cap{font-size:14.5px;color:var(--soft);margin:14px 6px 0;max-width:32em}
+
+  /* said at the top when this browser or device cannot install */
+  .where{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--sheet);border:1.5px solid var(--ink);border-radius:14px;padding:16px 20px;margin:-8px 0 32px;max-width:760px}
+  .where b{font-weight:600;color:var(--ink)}
+  .where b.t{display:block;font-size:18px;letter-spacing:-.01em;margin-bottom:2px}
+  .where p{margin:0;color:var(--soft);font-size:15.5px;max-width:34em}
+  .where .btn{white-space:nowrap}
+  .where code{font:13.5px/1.4 var(--mono);word-break:break-all}
+  .dim{opacity:.38;pointer-events:none}
+  @media (max-width:700px){.where{grid-template-columns:1fr}}
+
+  .what{margin:16px 6px 0;padding:0;list-style:none;font-size:14.5px;color:var(--soft);max-width:32em}
+  .what li{padding:9px 0;border-top:1px solid var(--rule)}
+  .what b{color:var(--ink);font-weight:600}
+
+  /* the walkthrough of step 5, played on the flash (walk.js in the installer folder) */
+  .glass{position:relative;overflow:hidden}
+  #wcan{position:absolute;inset:0;width:100%;height:100%;display:none}
+  .glass.walk #wcan{display:block}
+  .dot{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.36);box-shadow:0 0 0 2px rgba(255,255,255,.8),0 0 18px rgba(255,255,255,.35);opacity:0;transition:opacity .12s;pointer-events:none;will-change:transform}
+  .dot.on{opacity:1}
+  .veil{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#000;color:#fff;font:500 19px/1.35 var(--sans);padding:0 30px}
+  .veil small{display:block;color:#9aa1aa;font-size:14px;font-weight:400;margin-top:6px}
+  .glass.end .veil{display:flex}
+  .back{position:relative}
+  /* the flash's USB socket on its left side: empty, then the cable goes in */
+  .port{position:absolute;left:0;top:149px;width:9px;height:42px;margin-top:-21px;border-radius:0 6px 6px 0;background:#000;box-shadow:inset -1.5px 0 0 #4a5058,inset 0 1.5px 0 #4a5058,inset 0 -1.5px 0 #4a5058;display:none}
+  .plug{position:absolute;left:-76px;top:149px;width:84px;height:320px;margin-top:-35px;display:none;opacity:0;transform:translateX(-46px);transition:opacity .35s ease,transform .8s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+  .back.walking .port,.back.walking .plug{display:block}
+  .back.usb .plug{opacity:1;transform:none}
+  .back.inline{display:inline-block;margin:4px 0 18px 78px}
+  .back.inline .plug{height:170px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}   /* the cable ends before the list */
+  .pips{display:none;gap:6px;justify-content:center;align-items:center;margin-top:14px}
+  .back.walking .tabs{display:none}
+  .back.walking .pips{display:flex}
+  .pip{width:26px;height:26px;border-radius:50%;border:0;background:#2a2e33;color:#9aa1aa;font:600 13px/26px var(--sans);cursor:pointer;padding:0}
+  .pip.on{background:var(--act);color:#000}
+  .pip.ctl{width:auto;border-radius:8px;padding:0 12px;margin-left:10px;font-weight:500}
+  .pip:focus-visible{outline:2.5px solid var(--note);outline-offset:2px}
+  .how li.walk{cursor:pointer;color:#8a9099;transition:color .25s}
+  .how li.walk.on{color:var(--ink)}
+  .how li.walk.on::before{color:var(--act-text);font-weight:700}
+
+  .foot{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:40px;font-size:14.5px;color:var(--soft);max-width:900px}
+  .foot h3{font-size:15px;color:var(--ink);margin:0 0 4px;font-weight:600}
+  .foot p{margin:0}
+
+  @media (max-width:1020px){
+    .cols{grid-template-columns:1fr;gap:28px}
+    .flash{position:static;order:-1;max-width:520px}
+    .glass{width:320px;height:172px;border-radius:22px;background-size:682px 386px;background-position:-14px -14px;margin:0 auto}
+    .back{border-radius:34px;padding:14px 14px 10px}
+    .foot{grid-template-columns:1fr;gap:18px}
+    .models{grid-template-columns:repeat(2,1fr)}
+    .port,.plug{top:100px}
+  }
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="mark">it30pro-analog</span><span>Unofficial. Not made by Godox. <a id="source" hidden>Source and how it works</a></span></div>
+
+  <div class="lead">
+    <h1>Put the film-camera screen on your iT30 Pro.</h1>
+    <p>Six steps, a few minutes. You need <b>the flash</b>, <b>a USB cable that carries data</b>, and <b>Godox's own firmware file</b>, which
+    this page changes on your computer. Nothing is uploaded.</p>
+  </div>
+
+  <div id="where"></div>
+
+  <div class="cols">
+    <ol class="steps" id="steps">
+
+      <li class="step now" data-s="model">
+        <div><h2>Which flash do you have?</h2>
+          <div class="result" id="r-model"></div>
+          <div class="body">
+            <p class="small">The letter after "iT30Pro" names the camera system it was sold for. Each has its own firmware. Choosing yours starts the download of that firmware from Godox.</p>
+            <div class="models" id="models"></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="step wait" data-s="get">
+        <div><h2>Download Godox's firmware</h2>
+          <div class="result" id="r-get"></div>
+          <div class="body"></div>
+        </div>
+      </li>
+
+      <li class="step wait" data-s="file">
+        <div><h2>Give this page the file</h2>
+          <div class="result" id="r-file"></div>
+          <div class="body">
+            <div id="file-msg"></div>
+            <input type="file" id="file" accept=".zip,.bin" hidden>
+            <div class="drop" id="drop"><b>Drop <span id="want-bin" style="font:inherit;color:inherit"></span> here</b><span>or <a href="#" id="pick">choose it</a>. It stays on your computer.</span></div>
+            <p class="small" id="file-help"></p>
+            <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="back"> I want Godox's own screen back: install the file unchanged</label>
+          </div>
+        </div>
+      </li>
+
+      <li class="step wait" data-s="patch">
+        <div><h2 id="h-patch">Add the new screen to it</h2>
+          <div class="result" id="r-patch"></div>
+          <div class="body"></div>
+        </div>
+      </li>
+
+      <li class="step wait" data-s="connect">
+        <div><h2 id="h-connect">Put the flash in update mode and connect</h2>
+          <div class="result" id="r-connect"></div>
+          <div class="body" id="b-connect"></div>
+        </div>
+      </li>
+
+      <li class="step wait" data-s="install">
+        <div><h2>Install</h2>
+          <div class="result" id="r-install"></div>
+          <div class="body" id="b-install"></div>
+        </div>
+      </li>
+    </ol>
+
+    <aside class="flash" aria-label="What the flash shows afterwards">
+      <div class="back">
+        <div class="glass" id="glass" role="img" aria-label="The flash's screen"><canvas id="wcan" width="320" height="172"></canvas><div class="dot" id="dot"></div><div class="veil"><div>The flash restarts in update mode.<small>Now press Connect on this page.</small></div></div></div>
+        <div class="port"></div>
+        <svg class="plug" viewBox="0 0 84 320" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+          <path d="M20 35 H16 Q8 35 8 45 V320" fill="none" stroke="#fd9f0a" stroke-width="16" stroke-linecap="round"/>
+          <rect x="14" y="0" width="48" height="70" rx="11" fill="#fd9f0a"/>
+          <rect x="24" y="15" width="28" height="40" rx="5" fill="#e08600"/>
+          <rect x="60" y="17" width="24" height="36" rx="6" fill="#d6dae0"/>
+          <rect x="68" y="28" width="16" height="14" rx="2" fill="#8a9099"/>
+        </svg>
+        <div class="pips" id="pips"></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" data-i="0">Table</button>
+          <button class="tab" role="tab" aria-selected="false" data-i="1">Sliders</button>
+          <button class="tab" role="tab" aria-selected="false" data-i="2">Settings</button>
+          <button class="tab" role="tab" aria-selected="false" data-i="3">Light</button>
+        </div>
+      </div>
+      <p class="cap" id="cap"></p>
+      <ul class="what">
+        <li><b>Only in M, with nothing on the shoe that talks to the flash.</b> That is a film camera, or the flash in your hand.</li>
+        <li><b>On a camera it can do TTL with, the flash shows Godox's own screen</b> and works as it always did. So do TTL and Multi.</li>
+        <li><b>It is a layer on top of Godox's firmware.</b> Installing Godox's file again removes it.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <div><h3>Going back</h3><p>Do the same steps and tick "I want Godox's own screen back" in step 3. Keep the file you downloaded.</p></div>
+    <div><h3>At your own risk</h3><p>This changes the flash's firmware and may void its warranty. Only the Fujifilm version has run on a real flash, on and off a camera; the others have been tested in an emulator.</p></div>
+  </div>
+</div>
+
+<script src="installer/patches.js?v=5a525977"></script>
+<script src="installer/patch.js?v=50d0b0df"></script>
+<script src="installer/send.js?v=e4fce0cf"></script>
+<script src="installer/walk-data.js?v=bb1dfe15"></script>
+<script src="installer/walk.js?v=320e293f"></script>
+<script src="installer/page.js?v=aa3942bb"></script>
+
+</body>
+</html>

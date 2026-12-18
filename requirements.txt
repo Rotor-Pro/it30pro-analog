@@ -1,0 +1,6 @@
+# capstone: mapping (tools/port.py). unicorn, pillow: the emulator tests and tools/render.py.
+# hidapi: tools/flash.py --send. tools/build.py needs none of them.
+pillow
+capstone
+unicorn
+hidapi
