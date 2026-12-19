@@ -10,8 +10,8 @@ new address, and a browser that still holds the old one fetches it instead of ru
 import hashlib, os, re, sys
 
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
-# the files that name others, innermost first: a stamp changes the file it is written into
-HOLDERS = ['installer/walk.js', 'index.html']
+# the files that name others; if one of them is itself named by another, it has to come first
+HOLDERS = ['index.html']
 NAMED = re.compile(r'((?:installer|img)/[\w.-]+\.(?:js|png))(\?v=[0-9a-f]{8})?')
 
 

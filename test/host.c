@@ -81,6 +81,35 @@ static obj *hit(int x, int y)
     }
     return 0;
 }
+/* Is what the screen says what the film would get? The distance it shows, against the one that follows from the
+   power the flash is really set to, the aperture, the film speed and the compensation. */
+static void refresh(int set);
+static int honest(void)
+{
+    int p = power(), cur = marked(), shown = level() - 4 * (OWN->sel >= ON_DISTANCE ? OWN->sum : p + 3 * cur);
+    return OWN->page || shown == level() - 4 * (p + 3 * cur);      /* the settings cover the numbers */
+}
+static int fuzz(int steps)                     /* a monkey at the wheel and SET; returns how often the screen was wrong */
+{
+    unsigned r = 1;
+    int wrong = 0, first = 1;
+    for (int i = 0; i < steps; i++) {
+        r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+        switch (r % 16) {
+        case 0: case 1: case 2: refresh(1); break;
+        case 3: swipe_dir = SWIPE_UP; send(MAIN_SCREEN, GESTURE); break;
+        case 4: POWER = (r >> 8) % 71; break;  /* as another mode or a camera may leave it */
+        default: for (int n = (r >> 8) % 6; n >= 0; n--) c_dial(r >> 16 & 1 ? 1 : -1); break;
+        }
+        OWN->play = NO_GAME;
+        refresh(0);
+        if (!honest()) {
+            wrong++;
+            if (first) { first = 0; printf("first wrong after %d steps: ISO code %d, power %d, aperture %d, sum %d, comp %d\n", i, film(), power(), marked(), OWN->sum, comp()); }
+        }
+    }
+    return wrong;
+}
 static void refresh(int set) { u8 rec[16] = { 0 }; host_now += 25; rec[0xE] = set; c_read(rec, 0); rec[0xE] = 0; c_read(rec, 1); c_read(rec, 0); }
 static void fresh_widgets(void)
 {
@@ -137,6 +166,7 @@ int main(void)
         l[strcspn(l, "\n")] = 0;
         if (!*l || *l == '#') continue;
         if (!strcmp(l, "set")) refresh(1);
+        else if (sscanf(l, "fuzz %d", &n) == 1) printf("fuzz: %d steps, the screen was wrong %d times\n", n, fuzz(n));
         else if (sscanf(l, "dial %d", &n) == 1) { for (; n > 0; n--) c_dial(1); for (; n < 0; n++) c_dial(-1); }
         else if (!strncmp(l, "swipe ", 6)) {
             obj *o = hit(160, 90);             /* a swipe starts on whatever is there */

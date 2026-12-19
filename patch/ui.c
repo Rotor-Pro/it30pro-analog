@@ -220,13 +220,15 @@ static void set_power(int thirds)
     if (POWER != p)
         POWER = p;
 }
-/* While the distance is what stays, the flash follows the marked aperture; out
-   of its range it stays at the nearest end. Else the power is only kept on the
-   steps in use (it may come from TTL or a camera with a tenth on it). */
+/* The three numbers on the screen are always ones the flash can give. While the
+   distance is what stays, the flash follows the marked aperture; where that would
+   ask for more than all of its light, or less than the least, the distance ends.
+   Else the power is only kept on the steps in use (it may come from TTL or a
+   camera with a tenth on it). */
 static void follow(void)
 {
     if (OWN->sel >= ON_DISTANCE) {
-        OWN->sum = whole(OWN->sum);
+        OWN->sum = clamp(whole(OWN->sum), 3 * marked(), 3 * marked() + POWER_MAX);
         set_power(OWN->sum - 3 * marked());
     } else if (POWER <= 70)
         set_power(whole(power()));
@@ -771,10 +773,12 @@ static void shift(int q, int k)
 {
     if (q == Q_POWER)
         set_power(power() + k * step());
+    else if (q == Q_APERTURE && OWN->sel >= ON_DISTANCE)
+        mark(clamp(marked() + k, (OWN->sum - POWER_MAX + 2) / 3, OWN->sum / 3));   /* no farther than the flash can follow */
     else if (q == Q_APERTURE)
         mark(marked() + k);
     else
-        OWN->sum = clamp(OWN->sum + k * step(), 3 * STOP_MIN, 3 * STOP_MAX + POWER_MAX);
+        OWN->sum = clamp(OWN->sum + k * step(), 3 * marked(), 3 * marked() + POWER_MAX);
     follow();                                  /* the flash is right at once, not at the next redraw */
 }
 

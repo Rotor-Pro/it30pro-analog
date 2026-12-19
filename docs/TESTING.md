@@ -24,7 +24,12 @@ The installer:
 | The download that starts when you choose your flash | works in Chrome on macOS |
 | Windows | **not yet tried**; Chrome and Edge need no driver for this kind of device |
 | Linux | **not yet tried**; needs the rule in `tools/70-godox-update.rules`, which the page shows in step 5 |
-| The walkthrough of step 5 | pictures of the stock firmware in the emulator; what the flash shows after Upgrade is not in them |
+
+## The light
+
+On the iT30Pro F the power levels can be heard and seen to step as they did before the patch. Nobody has put a flash
+meter in front of it yet. The patch sets the power with the same number the stock screen sets, and the light is made by
+Godox's own code, so it should be what it was. Point 3 below is how to make sure.
 
 ## A short check after flashing
 
@@ -40,5 +45,5 @@ The installer:
 9. Wireless, both as master and as receiver.
 10. MENU opens and closes Godox's panel, as before.
 
-If the flash does not start: switch it off, hold MENU, plug in USB, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
+If the flash does not start: hold MENU while you plug it in, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
 is not part of the update file, and the patch does not touch it.

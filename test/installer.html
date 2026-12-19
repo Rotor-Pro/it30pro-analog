@@ -35,14 +35,14 @@ function fakeFlash(id, opts = {}) {
         for (let i = 0; i < 1024; i++) sum += f.memory[head.n * 1024 + i];
         if (sum !== head.sum) f.faults.push('block ' + head.n + ': wrong sum');
         head = null; f.blocks++;
-        if (opts.silentAt !== f.blocks) answer(0x05);
+        if (opts.silentAt !== f.blocks) answer(opts.oddAt === f.blocks ? 0x06 : 0x05);
         return;
       }
       if (p.every(b => b === 0)) { if (f.state !== 'idle') f.faults.push('zero report out of place'); f.state = 'zero'; return; }
       if (!g3FrameOk(p)) { f.faults.push('a frame with a wrong sum'); return; }
       const dv = new DataView(p.buffer, p.byteOffset, 64);
       if (p[2] === 0xA0) { if (id) { const d = new Uint8Array(57); d.set(Array.from(id, c => c.charCodeAt(0))); inbox.push(g3Frame(0xA1, d)); } }
-      else if (p[2] === 0x00) { if (f.state !== 'zero') f.faults.push('00 out of place'); f.state = 'started'; answer(0x01); }
+      else if (p[2] === 0x00) { if (f.state !== 'zero') f.faults.push('00 out of place'); f.state = 'started'; answer(opts.oddStart ? 0x7F : 0x01); }
       else if (p[2] === 0x02) { if (f.state !== 'started') f.faults.push('02 out of place'); f.state = 'erased'; f.memory.fill(0xFF); answer(0x03); }
       else if (p[2] === 0x08) {
         if (f.state !== 'erased') f.faults.push('a block before the erase');
@@ -116,6 +116,13 @@ function fakeFlash(id, opts = {}) {
     let err = null;
     try { await g3Send(mute.io, f, () => {}, 200); } catch (e) { err = e; }
     check(err instanceof G3Error && err.done === 299 && err.erased, 'a flash that stops answering at block 300 ends the transfer, and says where');
+    const picky = fakeFlash('iT30ProF', { oddAt: 300 });
+    const told = await g3Send(picky.io, f, () => {}, 200);
+    check(told.blocks === 672 && told.odd.join() === '299', 'one unknown answer among 672 blocks is noticed, and named');
+    const refuses = fakeFlash('iT30ProF', { oddStart: true });
+    err = null;
+    try { await g3Send(refuses.io, f, () => {}, 200); } catch (e) { err = e; }
+    check(err instanceof G3Error && !err.erased && refuses.state !== 'erased', 'an unknown answer to the start ends it before anything is erased');
     check(await g3Identify(fakeFlash(null).io) === null, 'a flash that does not name its model gets no answer invented');
     const short = f.slice(0, f.length - 1024);
     err = null;

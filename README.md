@@ -39,8 +39,7 @@ a Fujifilm camera. See [docs/TESTING.md](docs/TESTING.md).
 
 **[Open the installer](https://rotor-pro.github.io/it30pro-analog/)** in Chrome or Edge on a computer. It walks you
 through six steps: pick your flash, which starts the download of Godox's firmware from godox.com; give the page
-that file; it adds the screen, shows you on the flash's own screens how to get into update mode, and writes the
-result to the flash over USB. Nothing is uploaded; the page works on your own computer. Safari, Firefox
+that file; it adds the screen and writes the result to the flash over USB. Nothing is uploaded; the page works on your own computer. Safari, Firefox
 and phones cannot reach USB devices; there the page says so and asks you to switch. If you would rather use Godox's
 updater, the page can save the patched file instead of writing it.
 
@@ -55,12 +54,12 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v20.bin`, and only if it is byte for byte the build that was tested. To write it to
-the flash, put the flash in update mode (menu, list icon, Device Info, plug in the cable, tap Upgrade) and run:
+That writes `iT30ProF_V1.02_analog_v21.bin`, and only if it is byte for byte the build that was tested. To write it to
+the flash, switch the flash off, hold MENU while you plug it into the computer (its screen should show the update), and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v20.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v21.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -138,16 +137,20 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v20.bin` for every stock file it finds, and checks each one. Another version of
-   clang may give other bytes than the tested build; `tools/patch.py` always gives that one. `--fnumber` and
+   It builds `out/<name>_analog_v21.bin` for every stock file it finds, and checks each one. Another version of
+   clang may give other bytes than the tested build; `tools/patch.py` always gives that one. The tested build was
+   made with Apple clang 17.0.0 (clang-1700.6.4.2) and GNU ld 2.24.90 (from Android NDK r10e); with these the bytes
+   should come out the same. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v20.bin --send` (needs `pip install hidapi`), or
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v21.bin --send` (needs `pip install hidapi`), or
    with Godox's G3 updater. Device Info then shows `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.
 
-**Going back:** install the stock file the same way. If the flash does not start any more, switch it off, hold MENU,
-plug in USB, and install the stock file. The bootloader is not part of the update.
+The MD5 that the page and `patch.py` compare with comes from this repository too. It shows that the file came out as it
+was built here. It cannot show that you may trust what was built here: for that, read `patch/` and build it yourself.
+
+**Going back:** install the stock file the same way. That also works when the flash does not start any more. The bootloader is not part of the update.
 
 ## How it works, and how it was found out
 
@@ -156,19 +159,18 @@ plug in USB, and install the stock file. The bootloader is not part of the updat
 * [How this was found out](docs/METHODS.md): the steps, the mistakes, and how one model became six
 * [How a firmware file gets into the flash](docs/UPDATE-PROTOCOL.md): the updater's USB protocol
 * [Trying it on a flash](docs/TESTING.md): what has been tested where, and a checklist
+* [Starting from here for another flash](docs/OTHER-FLASHES.md): what may carry over, and what will not
 
 ```
 patch/     the patch itself: ui.c, entry.S, the linker script
 models/    one address table per firmware, made by tools/mkmodels.py
 docs/      index.html    the installer page, with installer/patch.js (adds the screen to a stock file in the
-                         browser), installer/send.js (writes it to the flash) and installer/walk.js (plays the
-                         way into update mode)
+                         browser) and installer/send.js (writes it to the flash)
 tools/     build.py      stock image + patch -> patched image, and the check of it
            patch.py      the same from the compiled patch, without a compiler
            mkweb.py      writes the compiled patch the installer page carries
            flash.py      writes an image to the flash from a terminal
            70-godox-update.rules  lets Linux users open the flash in update mode
-           mkwalk.py     records the way into update mode in the emulator, for the page's walkthrough
            stamp.py      marks the page's files with their contents, so browsers never mix old and new
            mkfont.py     scales the flash's big digits to the two sizes the screen needs
            port.py       carries addresses from one firmware to another by matching code
@@ -197,6 +199,6 @@ non-profit. **Selling this, or charging for installing it, is not allowed withou
 issue.
 
 Godox's firmware is Godox's, and none of it is
-included. The digits on the screen are scaled from the stock image you provide, at build time or in the installer page. The pictures in `docs/img` show the flash's screen as
-its firmware draws it, Godox's parts included, to explain what to press. Godox and iT30 are names of GODOX Photo
+included. The digits on the screen are scaled from the stock image you provide, at build time or in the installer page. The picture in `docs/img` shows the
+patch's screens, with Godox's own top bar above them. Godox and iT30 are names of GODOX Photo
 Equipment Co., Ltd., which has nothing to do with this project.

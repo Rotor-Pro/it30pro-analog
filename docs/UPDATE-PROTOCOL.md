@@ -6,8 +6,8 @@ out, and what is still not known.
 
 ## Update mode
 
-On the flash: menu → settings (the list icon) → all the way right to **Device Info** → plug in the USB cable → press
-the yellow update icon. The flash then restarts into its bootloader and shows up on USB as
+Switch the flash off, hold **MENU**, and plug it into the computer. The bootloader then stays, says so on the screen, and
+shows up on USB as
 
 | | |
 |---|---|
@@ -15,7 +15,8 @@ the yellow update icon. The flash then restarts into its bootloader and shows up
 | Kind | HID, vendor-defined usage page `0xFF00`, no report IDs |
 | Reports | 64 bytes out, 64 bytes in |
 
-Holding MENU while plugging in is Godox's documented way into the same mode for a flash that no longer starts.
+This is Godox's own documented way, and it does not need the firmware behind the bootloader: it is the way back, too.
+(Device Info in the flash's settings leads to the same mode while the cable is in.)
 
 ## Frames
 
@@ -55,9 +56,10 @@ decision. `send.js` and `flash.py` refuse any file that is not `0xA8000` bytes o
 for `0x0800C000`, so they cannot send a block number above 671.
 
 Two details are copied from G3 because they cost nothing and assume nothing: the unused bytes of a block's `08` frame
-hold bytes 971..1019 of the block before (G3 reuses one buffer), and an answer counts if it is a well-formed frame,
-whatever its command byte. The page does note when a block's answer differs from the first block's, and says so at
-the end.
+hold bytes 971..1019 of the block before (G3 reuses one buffer), and the order and
+pace are G3's. In one thing the page and `flash.py` are stricter: G3 takes any well-formed frame for a yes. They know
+the answers above, stop before the erase if the first one is another, and do not say "done" if any later one is.
+The flash cannot be read back, so its answers are all there is to go by.
 
 ## How this was found out
 

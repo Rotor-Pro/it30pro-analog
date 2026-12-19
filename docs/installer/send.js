@@ -11,7 +11,8 @@
 // against a simulated flash. g3Connect() makes that `io` from WebHID.
 'use strict';
 
-const G3 = { VID: 0x0483, PID: 0x572B, BLOCK: 1024, PAYLOAD: 0xA8000, LIMIT: 30000 };
+const G3 = { VID: 0x0483, PID: 0x572B, BLOCK: 1024, PAYLOAD: 0xA8000, LIMIT: 30000,
+  STARTED: 0x01, ERASED: 0x03, WRITTEN: 0x05 };        // the answers a transfer that worked has shown; nobody has seen a refusal
 
 /** Whether a browser's user agent is one of a Linux computer. Everything the page says about Linux hangs on this. */
 const onLinux = ua => /Linux/.test(ua) && !/Android|CrOS|Windows|Macintosh/.test(ua);
@@ -93,30 +94,34 @@ async function g3Identify(io) {
 
 /**
  * Write `file` (a whole firmware file, trailer included) to the flash. progress('start' | 'erase' | 'write', done, blocks).
- * Returns { blocks, odd }: odd lists blocks whose answer had another command byte than the first block's.
+ * Returns { blocks, odd }: odd lists the steps the flash did not answer as it does when all is well (-1 = the erase,
+ * else the block). G3 looks at none of this. Before the erase an odd answer ends it: nothing is lost yet.
  */
 async function g3Send(io, file, progress, limit) {
   limit = limit || G3.LIMIT;
   const { payload } = g3Payload(file), blocks = payload.length / G3.BLOCK, odd = [];
-  let done = 0, erased = false, first = null;
+  let done = 0, erased = false, r = null;
   try {
     while (await io.read(20));
     progress('start', 0, blocks);
     await io.write(new Uint8Array(64));
     await new Promise(r => setTimeout(r, 20));
     await io.write(g3Frame(0x00));
-    if (!await g3Reply(io, limit)) throw new G3Error('the flash did not answer', 0, false);
+    r = await g3Reply(io, limit);
+    if (!r) throw new G3Error('the flash did not answer', 0, false);
+    if (r[2] !== G3.STARTED) throw new G3Error('the flash gave an answer this page does not know: ' + r[2], 0, false);
     progress('erase', 0, blocks);
     erased = true;
     await io.write(g3Frame(0x02));
-    if (!await g3Reply(io, limit)) throw new G3Error('the flash did not answer after clearing', 0, true);
+    r = await g3Reply(io, limit);
+    if (!r) throw new G3Error('the flash did not answer after clearing', 0, true);
+    if (r[2] !== G3.ERASED) odd.push(-1);
     for (let n = 0; n < blocks; n++) {
       await io.write(g3Header(payload, n));
       for (let i = 0; i < G3.BLOCK; i += 64) await io.write(payload.subarray(n * G3.BLOCK + i, n * G3.BLOCK + i + 64));
-      const r = await g3Reply(io, limit);
+      r = await g3Reply(io, limit);
       if (!r) throw new G3Error('the flash stopped answering', done, true);
-      if (first === null) first = r[2];
-      else if (r[2] !== first) odd.push(n);
+      if (r[2] !== G3.WRITTEN) odd.push(n);
       done = n + 1;
       progress('write', done, blocks);
     }

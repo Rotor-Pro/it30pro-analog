@@ -7,7 +7,7 @@ const CAPS = ['Power, aperture and distance in M, with nothing on the shoe. Set 
   'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
-const UPDATE_MODE = WALK_LINES.map(t => `<li>${t}</li>`).join('');
+const UPDATE_MODE = '<li>Switch the flash off.</li><li>Hold <kbd>MENU</kbd> on the flash while you plug it into your computer. Its screen should show the update.</li>';
 
 const $ = id => document.getElementById(id), order = ['model', 'get', 'file', 'patch', 'connect', 'install'];
 const S = { at: 0, model: null, image: null, back: false, io: null, busy: false, g3: false };   // g3: finish with Godox's updater
@@ -139,12 +139,11 @@ function save() {
 
 // 5 · connect (or, where the browser has no USB, save the file)
 function enter(name) {
-  walk.stop();
   if (name === 'connect') {
     S.g3 = !usb;
     $('h-connect').textContent = usb ? 'Put the flash in update mode and connect' : S.back ? 'Use Godox\'s updater' : 'Save the file';
     $('b-connect').innerHTML = usb ? `${linux ? LINUX_BOX : ''}
-      <ol class="how">${WALK_LINES.map(t => `<li class="walk">${t}</li>`).join('')}<li>Press Connect here and pick <b>Godox_IAP</b> in the list your browser shows.</li></ol>
+      <ol class="how">${UPDATE_MODE}<li>Press Connect here and pick <b>Godox_IAP</b> in the list your browser shows.</li></ol>
       <div id="dev-msg"></div>
       <div class="row"><button class="btn" id="do-connect">Connect</button>${S.back ? '' : '<button class="btn plain" id="save">Save the patched file instead</button>'}</div>` : `
       ${msg('This browser cannot talk to USB devices.', 'Open this page in Chrome or Edge on a computer to install from here. Or ' + (S.back ? 'install the file you downloaded' : 'save the file and install it') + ' with Godox\'s updater, G3.', true)}
@@ -153,7 +152,7 @@ function enter(name) {
       try { await navigator.clipboard.writeText(LINUX_COMMAND); $('copy-cmd').textContent = 'Copied'; }
       catch (e) { getSelection().selectAllChildren($('cmd')); $('copy-cmd').textContent = 'Selected: press Ctrl+C'; }
     };
-    if ($('do-connect')) { $('do-connect').onclick = connect; walk.start(); }      // the flash beside the steps shows how
+    if ($('do-connect')) $('do-connect').onclick = connect;
     if ($('save')) $('save').onclick = () => {
       if (!S.back) save();
       S.g3 = true;
@@ -179,7 +178,7 @@ const LINUX_BOX = `<div class="msg info linux"><b>On Linux, do this once</b>Linu
   <pre id="cmd">${esc(LINUX_COMMAND)}</pre><div class="row"><button class="btn plain" id="copy-cmd">Copy the command</button></div>
   <p>It asks for your password because it adds a system rule: <code>${LINUX_FILE}</code>. Delete that file to undo it. Use Chrome or Edge from a .deb or .rpm package; Snap and Flatpak versions may block USB devices all the same.</p></div>`;
 
-const NOT_FOUND = 'Is the flash on Device Info, and did you tap Upgrade after plugging in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
+const NOT_FOUND = 'Was the flash off, and did you hold MENU while plugging it in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
 
 async function connect() {
   $('dev-msg').innerHTML = '';
@@ -224,8 +223,8 @@ async function install() {
   S.io = null;
   if (!error) { finished(result); return; }
   $('run').innerHTML = (error.erased
-    ? msg(`The transfer stopped at ${8 + Math.floor(92 * error.done / 672)} %.`, `The flash will not start like this, but it can be written again. If it is still connected and shows the update screen, press Connect again. If not: switch it off, hold <kbd>MENU</kbd> while you plug it in, and connect again. (${esc(error.message)})`)
-    : msg('The flash did not start the update.', `Nothing on it was changed. Put it in update mode once more and connect again. (${esc(error.message)})`))
+    ? msg(`The transfer stopped at ${8 + Math.floor(92 * error.done / 672)} %.`, `The flash will not start like this, but it can be written again. Unplug it, hold <kbd>MENU</kbd> while you plug it in again, and connect again. (${esc(error.message)})`)
+    : msg('The flash did not start the update.', `Nothing on it was changed. Unplug it, hold <kbd>MENU</kbd> while you plug it in again, and connect again. (${esc(error.message)})`))
     + '<div class="row"><button class="btn" id="again">Connect again</button></div>';
   $('again').onclick = () => go('connect');
 }
@@ -234,11 +233,17 @@ window.addEventListener('beforeunload', e => { if (S.busy) { e.preventDefault();
 function finished(result) {
   S.at = 6;
   show();
-  const odd = result && result.odd.length ? msg('The flash answered differently for some blocks.', 'If it does not work as it should, install once more.', true) : '';
-  const v = M().version;
+  const v = M().version, odd = result && result.odd.length;
+  // the flash cannot be read back: its answers are all there is to go by
+  if (odd) {
+    $('r-install').innerHTML = msg('Everything was sent, but it may not have worked.',
+      `The flash answered ${odd} of ${result.blocks + 1} steps in a way this page does not know. Install once more before you use it: unplug it, and hold <kbd>MENU</kbd> while you plug it in again.`)
+      + '<div class="row"><button class="change" data-to="connect">Connect again</button></div>';
+    return;
+  }
   $('r-install').innerHTML = S.back
-    ? `Done. Unplug the flash and switch it on. It is as Godox made it; Device Info shows <code>${v}</code>.${odd}`
-    : `Done. Unplug the flash and switch it on. Menu → Device Info now shows <code>X${v.slice(1)}</code> instead of <code>${v}</code>.${odd}
+    ? `Done. Unplug the flash and switch it on. It is as Godox made it; Device Info shows <code>${v}</code>.`
+    : `${result ? 'Done: the flash confirmed every part. Unplug it' : 'Done. Unplug the flash'} and switch it on. Menu → Device Info now shows <code>X${v.slice(1)}</code> instead of <code>${v}</code>.
     <div class="after"><h3>On the flash, in M with nothing on the shoe</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
 }
 

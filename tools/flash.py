@@ -18,7 +18,7 @@ Cortex-M vector table for 0x0800C000, and it keeps every answer of the flash in 
 at none of them.
 
 Needs the "hidapi" Python package for --send (pip install hidapi). Put the flash into update mode first:
-menu, settings, Device Info, plug in the USB cable, tap Upgrade. On Linux, tools/70-godox-update.rules must be in
+switch it off and hold MENU while plugging it in. On Linux, tools/70-godox-update.rules must be in
 place first (README, "Linux").
 """
 import hashlib
@@ -31,6 +31,7 @@ MAGIC = bytes.fromhex('AA55669977882233')
 PAYLOAD = 0xA8000                      # iT30 Pro: main image + hot-shoe image, 672 blocks
 BLOCK = 1024
 LOAD = 0x0800C000
+GOOD = {0x00: 0x01, 0x02: 0x03, 0x08: 0x05}   # the answers a transfer that worked has shown; nobody has seen a refusal
 REPLY_LIMIT = 30.0                     # seconds; G3 gives up after about 5
 
 
@@ -145,7 +146,7 @@ def send(payload, name, logpath):
         while dev.read(64, 20):
             pass
         plan = packets(payload)
-        blocks, done, last = len(payload) // BLOCK, 0, time.monotonic()
+        blocks, done, odd, last = len(payload) // BLOCK, 0, 0, time.monotonic()
         for i, (kind, p) in enumerate(plan):
             if dev.write(b'\0' + p) < 0:
                 raise Stop('writing to the flash failed at packet %d (%s): %s' % (i, kind, dev.error()))
@@ -153,15 +154,20 @@ def send(payload, name, logpath):
                 time.sleep(0.02)
             elif kind == 'cmd':
                 r = wait_reply(dev, log, 'cmd %02X' % p[2])
+                if p[2] == 0x00 and r[2] != GOOD[0x00]:
+                    raise Stop('the flash answered the start with %02X, not 01; nothing was changed' % r[2])
+                odd += r[2] != GOOD[p[2]]
                 print('cmd %02X answered after %.2f s: %s' % (p[2], time.monotonic() - last, r[:12].hex(' ')))
                 last = time.monotonic()
             elif kind == 'data' and (i - 3) % 17 == 16:
-                wait_reply(dev, log, 'block %d' % done)
+                odd += wait_reply(dev, log, 'block %d' % done)[2] != GOOD[0x08]
                 done += 1
                 if done % 56 == 0 or done == 1:
                     print('block %3d of %d   %.1f s' % (done, blocks, time.monotonic() - t0), flush=True)
         log('end', note='all %d blocks answered' % done)
         print('sent: %d blocks in %.1f s' % (done, time.monotonic() - t0))
+        print('the flash confirmed every part' if not odd else
+              'WARNING: %d answers are not the ones a good transfer gives (see the log). Send it once more before using the flash.' % odd)
     finally:
         dev.close()
         lf.close()
