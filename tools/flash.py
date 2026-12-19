@@ -146,7 +146,7 @@ def send(payload, name, logpath):
         while dev.read(64, 20):
             pass
         plan = packets(payload)
-        blocks, done, odd, last = len(payload) // BLOCK, 0, 0, time.monotonic()
+        blocks, done, odd, last, heard = len(payload) // BLOCK, 0, 0, time.monotonic(), {}
         for i, (kind, p) in enumerate(plan):
             if dev.write(b'\0' + p) < 0:
                 raise Stop('writing to the flash failed at packet %d (%s): %s' % (i, kind, dev.error()))
@@ -157,17 +157,22 @@ def send(payload, name, logpath):
                 if p[2] == 0x00 and r[2] != GOOD[0x00]:
                     raise Stop('the flash answered the start with %02X, not 01; nothing was changed' % r[2])
                 odd += r[2] != GOOD[p[2]]
+                heard[r[2]] = heard.get(r[2], 0) + 1
                 print('cmd %02X answered after %.2f s: %s' % (p[2], time.monotonic() - last, r[:12].hex(' ')))
                 last = time.monotonic()
             elif kind == 'data' and (i - 3) % 17 == 16:
-                odd += wait_reply(dev, log, 'block %d' % done)[2] != GOOD[0x08]
+                r = wait_reply(dev, log, 'block %d' % done)
+                odd += r[2] != GOOD[0x08]
+                heard[r[2]] = heard.get(r[2], 0) + 1
                 done += 1
                 if done % 56 == 0 or done == 1:
                     print('block %3d of %d   %.1f s' % (done, blocks, time.monotonic() - t0), flush=True)
         log('end', note='all %d blocks answered' % done)
         print('sent: %d blocks in %.1f s' % (done, time.monotonic() - t0))
         print('the flash confirmed every part' if not odd else
-              'WARNING: %d answers are not the ones a good transfer gives (see the log). Send it once more before using the flash.' % odd)
+              'WARNING: %d answers are not the ones a good transfer gives. The flash said: %s (a good transfer: 01 x 1, 03 x 1, 05 x %d).\n'
+              'If every block got the same answer, switch the flash on and look whether Device Info shows the new version. Please report that line.'
+              % (odd, ', '.join('%02X x %d' % kv for kv in sorted(heard.items())), blocks))
     finally:
         dev.close()
         lf.close()

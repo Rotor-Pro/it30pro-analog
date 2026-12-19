@@ -35,7 +35,7 @@ function fakeFlash(id, opts = {}) {
         for (let i = 0; i < 1024; i++) sum += f.memory[head.n * 1024 + i];
         if (sum !== head.sum) f.faults.push('block ' + head.n + ': wrong sum');
         head = null; f.blocks++;
-        if (opts.silentAt !== f.blocks) answer(opts.oddAt === f.blocks ? 0x06 : 0x05);
+        if (opts.silentAt !== f.blocks) answer(opts.oddAt === f.blocks ? 0x06 : opts.blockAnswer || 0x05);
         return;
       }
       if (p.every(b => b === 0)) { if (f.state !== 'idle') f.faults.push('zero report out of place'); f.state = 'zero'; return; }
@@ -119,6 +119,11 @@ function fakeFlash(id, opts = {}) {
     const picky = fakeFlash('iT30ProF', { oddAt: 300 });
     const told = await g3Send(picky.io, f, () => {}, 200);
     check(told.blocks === 672 && told.odd.join() === '299', 'one unknown answer among 672 blocks is noticed, and named');
+    check(g3Said(told) === '06 × 1' && !g3OneAnswer(told), 'and the page can say what the answer was');
+    const dialect = fakeFlash('iT30ProL', { blockAnswer: 0x09 });
+    const heard = await g3Send(dialect.io, f, () => {}, 200);
+    check(heard.odd.length === 672 && g3Said(heard) === '09 × 672' && g3OneAnswer(heard) === '09', 'a flash that answers every block with another code: all 672 named, as one answer');
+    check(same(dialect.memory, f.subarray(0, G3.PAYLOAD)), 'and it was still sent the whole image');
     const refuses = fakeFlash('iT30ProF', { oddStart: true });
     err = null;
     try { await g3Send(refuses.io, f, () => {}, 200); } catch (e) { err = e; }

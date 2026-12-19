@@ -10,7 +10,7 @@ const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14,
 const UPDATE_MODE = '<li>Switch the flash off.</li><li>Hold <kbd>MENU</kbd> on the flash while you plug it into your computer. Its screen should say <b>Upgrade</b>.</li>';
 
 const $ = id => document.getElementById(id), order = ['model', 'get', 'file', 'patch', 'connect', 'install'];
-const S = { at: 0, model: null, image: null, back: false, io: null, busy: false, g3: false };   // g3: finish with Godox's updater
+const S = { at: 0, model: null, image: null, back: false, io: null, id: null, busy: false, g3: false };   // g3: finish with Godox's updater
 let usb = 'hid' in navigator;
 const M = () => PATCHES[S.model], bin = () => M().name + '.bin', num = n => n.toLocaleString('en-US');
 const saveName = () => S.back ? bin() : `${M().name}_analog_v${PATCH_VERSION}.bin`;
@@ -201,7 +201,7 @@ async function connect() {
       : msg('The flash does not say which model it is.', 'Nothing was sent. This page only installs where it can check the model' + (S.back ? '.' : '; save the file and use Godox\'s updater instead.'));
     return;
   }
-  S.io = io;
+  S.io = io; S.id = id;
   $('r-connect').textContent = `The flash says it is an ${id}. That matches the file.`;
   go('install');
 }
@@ -236,9 +236,18 @@ function finished(result) {
   const v = M().version, odd = result && result.odd.length;
   // the flash cannot be read back: its answers are all there is to go by
   if (odd) {
-    $('r-install').innerHTML = msg('Everything was sent, but it may not have worked.',
-      `The flash answered ${odd} of ${result.blocks + 1} steps in a way this page does not know. Install once more before you use it: unplug it, and hold <kbd>MENU</kbd> while you plug it in again.`)
-      + '<div class="row"><button class="change" data-to="connect">Connect again</button></div>';
+    const one = g3OneAnswer(result), line = `${esc(S.id)} · ${g3Said(result)}`;
+    const report = `<p>Please <a href="${SOURCE}/issues" target="_blank" rel="noopener">report</a> this line, and how it went: <code>${line}</code></p>`;
+    // one and the same answer to every block is this flash's way of saying yes, or of saying no: only the flash shows which
+    $('r-install').innerHTML = (one
+      ? msg('Everything was sent. Look at the flash to see whether it worked.',
+        `Your flash answered every block with <code>${one}</code>. The flash this page was tried on answers <code>${g3Code(G3.WRITTEN)}</code>, so the page cannot tell whether that is a yes. Unplug the flash and switch it on. `
+        + (S.back ? 'If it starts, it is as Godox made it.' : `If Menu → Device Info shows <code>X${v.slice(1)}</code>, it is installed.`)
+        + ` If it does not start${S.back ? '' : `, or still shows <code>${v}</code>`}, hold <kbd>MENU</kbd> while you plug it in again and install ${S.back ? 'the file you downloaded' : 'the saved file'} with Godox's updater, G3.${report}`)
+      : msg('Everything was sent, but it may not have worked.',
+        `The flash answered ${odd} of ${result.blocks + 1} steps in a way this page does not know. Install once more before you use it: unplug it, and hold <kbd>MENU</kbd> while you plug it in again.${report}`))
+      + `<div class="row"><button class="change" data-to="connect">Connect again</button>${one && !S.back ? '<button class="change" id="keep">Save the patched file</button>' : ''}</div>`;
+    if ($('keep')) $('keep').onclick = save;
     return;
   }
   $('r-install').innerHTML = S.back

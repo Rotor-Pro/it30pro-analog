@@ -94,12 +94,14 @@ async function g3Identify(io) {
 
 /**
  * Write `file` (a whole firmware file, trailer included) to the flash. progress('start' | 'erase' | 'write', done, blocks).
- * Returns { blocks, odd }: odd lists the steps the flash did not answer as it does when all is well (-1 = the erase,
- * else the block). G3 looks at none of this. Before the erase an odd answer ends it: nothing is lost yet.
+ * Returns { blocks, odd, heard }: odd lists the steps the flash did not answer as it does when all is well (-1 = the
+ * erase, else the block), heard the answer to each of them as [step, code]. G3 looks at none of this. Before the erase
+ * an odd answer ends it: nothing is lost yet.
  */
 async function g3Send(io, file, progress, limit) {
   limit = limit || G3.LIMIT;
-  const { payload } = g3Payload(file), blocks = payload.length / G3.BLOCK, odd = [];
+  const { payload } = g3Payload(file), blocks = payload.length / G3.BLOCK, odd = [], heard = [];
+  const hear = (step, code, good) => { if (code !== good) { odd.push(step); heard.push([step, code]); } };
   let done = 0, erased = false, r = null;
   try {
     while (await io.read(20));
@@ -115,20 +117,35 @@ async function g3Send(io, file, progress, limit) {
     await io.write(g3Frame(0x02));
     r = await g3Reply(io, limit);
     if (!r) throw new G3Error('the flash did not answer after clearing', 0, true);
-    if (r[2] !== G3.ERASED) odd.push(-1);
+    hear(-1, r[2], G3.ERASED);
     for (let n = 0; n < blocks; n++) {
       await io.write(g3Header(payload, n));
       for (let i = 0; i < G3.BLOCK; i += 64) await io.write(payload.subarray(n * G3.BLOCK + i, n * G3.BLOCK + i + 64));
       r = await g3Reply(io, limit);
       if (!r) throw new G3Error('the flash stopped answering', done, true);
-      if (r[2] !== G3.WRITTEN) odd.push(n);
+      hear(n, r[2], G3.WRITTEN);
       done = n + 1;
       progress('write', done, blocks);
     }
-    return { blocks, odd };
+    return { blocks, odd, heard };
   } catch (e) {
     throw e instanceof G3Error ? e : new G3Error(e.message || String(e), done, erased);
   }
+}
+
+const g3Code = c => c.toString(16).padStart(2, '0').toUpperCase();
+
+/** The answers this page does not know, counted: "09 × 672". This is the line to report. */
+function g3Said(result) {
+  const n = {};
+  for (const [, c] of result.heard) n[g3Code(c)] = (n[g3Code(c)] || 0) + 1;
+  return Object.keys(n).sort().map(k => `${k} × ${n[k]}`).join(', ');
+}
+
+/** If the flash gave every block one and the same unknown answer, that answer ("09"): its way of saying yes, or of saying no. Else null. */
+function g3OneAnswer(result) {
+  const b = result.heard.filter(h => h[0] >= 0);
+  return b.length === result.blocks && b.every(h => h[1] === b[0][1]) ? g3Code(b[0][1]) : null;
 }
 
 /** Let the reader pick the flash (must run in a click), open it, and return an `io`; null if none was picked. */
