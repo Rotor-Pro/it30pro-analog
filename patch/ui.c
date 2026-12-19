@@ -92,10 +92,10 @@ typedef struct {
         amber, iso, ap, dist,                  /* power, film speed, aperture, distance */
         ap_row, ap_cell, dist_row, dist_cell,  /* the window's row and its marked cell */
         strip,                                 /* a row that is not the window */
-        near, far, rim;                        /* the sliders: a neighbour, the one beyond it, a resting outline */
+        near, far;                             /* the sliders: a neighbour, the one beyond it */
 } look;
-static const look DARK  = { 0x0000, 0xFFFF, 0xFFFF, 0xCE9B, 0x6B8F, 0x8C92, 0x31A7, 0xFCE1, 0x9BFA, 0x362B, 0x4CFB, 0x1B47, 0x362B, 0x2AF1, 0x4CFB, 0x18C3, 0x9D14, 0x5B0D, 0x4A6A };
-static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6BB, 0xE380, 0x6A78, 0x1C68, 0x1B76, 0xD77B, 0x2CEA, 0xD75E, 0x2BF8, 0xEF7D, 0x6B8F, 0xAD76, 0xBDF8 };
+static const look DARK  = { 0x0000, 0xFFFF, 0xFFFF, 0xCE9B, 0x6B8F, 0x8C92, 0x31A7, 0xFCE1, 0x9BFA, 0x362B, 0x4CFB, 0x1B47, 0x362B, 0x2AF1, 0x4CFB, 0x18C3, 0x9D14, 0x5B0D };
+static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6BB, 0xE380, 0x6A78, 0x1C68, 0x1B76, 0xD77B, 0x2CEA, 0xD75E, 0x2BF8, 0xEF7D, 0x6B8F, 0xAD76 };
 
 /* ---- the firmware's own variables --------------------------------------- */
 #define CAMERA      RAM8(A_CAMERA)             /* 1 = a camera is talking on the shoe */
@@ -569,58 +569,50 @@ static void draw_table(obj **w, const look *c, int p, int cur, int sum)
     }
     place(w[W_OUTLINE], TABLE_X + at * PITCH + 1, ROW_F - 1, PITCH - 2, ROW_V + ROW_H - ROW_F + 2);
     prop(w[W_OUTLINE], P_RADIUS, 8);
+    prop(w[W_OUTLINE], P_BORDER_WIDTH, 2);
     outline(w[W_OUTLINE], 1, on_f ? c->ink : c->idle);
 }
 
 /* The layout "Sliders": power, aperture and distance one under the other, each
    with its value large in the middle and the next two steps small on either
    side. More light is to the left on all three: more power, a wider aperture,
-   a farther distance. The slider the wheel is on has an orange frame and an
-   orange middle with black digits; the one that answers has a blue middle. The
-   shaded stretch is what negative film still takes, one stop under to three
-   over: along the distances while the power stays, along the apertures while
-   the distance does. */
+   a farther distance. Each has its own colour, whatever SET does: power orange,
+   aperture green, distance blue, with black digits. The one the wheel is on has
+   a thick frame, white on the dark screen and black on the light one. The shaded
+   stretch is what negative film still takes, one stop under to three over, along
+   the apertures and along the distances. */
 static void draw_sliders(obj **w, const look *c, int p, int cur, int sum)
 {
     static const boxes mid = { { MID_X, MID_X, MID_X }, { MID, MID, MID }, { TAPE_P, TAPE_F, TAPE_D }, TAPE_H, 8 };
     static const u16 tape_y[3] = { TAPE_P, TAPE_F, TAPE_D };
     static const signed char steps[4] = { -2, -1, 1, 2 };
     static const u16 cell_x[4] = { TAPE_X, TAPE_X + SIDE, MID_X + MID, MID_X + MID + SIDE };
-    int s = OWN->sel, md = s >= ON_DISTANCE, st = step(), t, j, lo, hi;
-    int wheel = s == ON_POWER ? 0 : s == ON_DISTANCE ? 2 : 1, answer = md ? 0 : 2;   /* which slider: 0 power, 1 aperture, 2 distance */
-    u32 digits[3];
+    const u32 own[3] = { c->amber, c->ap_cell, c->dist_cell };
+    int s = OWN->sel, st = step(), t, j;
+    int wheel = s == ON_POWER ? 0 : s == ON_DISTANCE ? 2 : 1;  /* which slider: 0 power, 1 aperture, 2 distance */
     obj *o;
 
     numbers(w, &mid, p, cur, sum);
     for (t = 0; t < 3; t++) {
         o = w[W_BOX_P + t];
-        if (t == wheel || t == answer) {
-            u32 fill = t == wheel ? c->amber : c->dist_cell;
-            ground(o, fill);
-            prop(o, P_BG_OPA, 255);
-            outline(o, 1, fill);
-            digits[t] = t == wheel ? 0x0000 : c->on_cell;      /* black on orange in both looks */
-        } else {
-            prop(o, P_BG_OPA, 0);
-            outline(o, 1, c->rim);
-            digits[t] = c->ink;
-        }
+        ground(o, own[t]);
+        prop(o, P_BG_OPA, 255);
+        outline(o, 1, own[t]);
     }
-    colour3(w, digits[0], digits[1], digits[2]);
+    colour3(w, 0x0000, 0x0000, 0x0000);
 
     show(w[W_LBL_F], 0);
     show(w[W_LBL_V], 0);
     o = w[W_OUTLINE];                          /* here: the frame around the slider the wheel is on */
     place(o, TAPE_X, tape_y[wheel], TAPE_W, TAPE_H);
     prop(o, P_RADIUS, 10);
-    outline(o, 1, c->amber);
+    prop(o, P_BORDER_WIDTH, 3);
+    outline(o, 1, c->ink);
     /* the shaded stretch, in steps either side of the middle: on the aperture
        three stops wider to one smaller, on the distance one stop farther to
        three closer. A slider shows two steps each way; the rest runs off it. */
-    lo = md ? -2 : clamp(-3 / st, -2, 2);
-    hi = md ? 1 : 2;
     for (t = 0; t < 3; t++) {
-        int shaded = t == (md ? 1 : 2);
+        int lo = t == 1 ? -2 : clamp(-3 / st, -2, 2), hi = t == 1 ? 1 : 2;
         o = w[W_TAPE_P + t];
         show(o, 1);
         place(o, TAPE_X, tape_y[t], TAPE_W, TAPE_H);
@@ -630,10 +622,10 @@ static void draw_sliders(obj **w, const look *c, int p, int cur, int sum)
         if (t) {
             int from = lo == -2 ? 0 : SIDE, to = hi == 2 ? TAPE_W : TAPE_W - SIDE;
             o = lv_obj_get_child(o, 0);
-            show(o, shaded);
+            show(o, 1);
             place(o, from, 0, to - from, TAPE_H);
             prop(o, P_RADIUS, 0);
-            ground(o, md ? c->ap_row : c->dist_row);
+            ground(o, t == 1 ? c->ap_row : c->dist_row);
         }
         for (j = 0; j < 4; j++) {
             int k = steps[j], v;
@@ -641,7 +633,7 @@ static void draw_sliders(obj **w, const look *c, int p, int cur, int sum)
             show(o, 1);
             typeface(o, TEXT_20);
             lv_obj_align(o, TOP_MID, cell_x[j] + SIDE / 2 - 160, tape_y[t] + 14);
-            tint(o, shaded && k >= lo && k <= hi ? c->ink : k == 1 || k == -1 ? c->near : c->far);
+            tint(o, t && k >= lo && k <= hi ? c->ink : k == 1 || k == -1 ? c->near : c->far);
             if (t == 2) {
                 show_distance(o, sum + k * st);
                 continue;

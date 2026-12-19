@@ -6,7 +6,7 @@ out, and what is still not known.
 
 ## Update mode
 
-Switch the flash off, hold **MENU**, and plug it into the computer. The bootloader then stays, says so on the screen, and
+Switch the flash off, hold **MENU**, and plug it into the computer. The bootloader then stays, shows "Upgrade" on the screen, and
 shows up on USB as
 
 | | |
