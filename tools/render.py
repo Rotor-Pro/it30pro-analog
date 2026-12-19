@@ -143,7 +143,7 @@ def shots(model, script, version=1):
         subprocess.run([os.environ.get('CC', 'clang'), '-g', '-Wall', '-DHOST_TEST', '-include', os.path.join(HERE, 'models', model + '.h'),
                         '-DDEFAULT_STOP=6', '-DISO_THIRDS=6', '-DVERSION=%d' % version, '-DOWN_FONT=((const void*)24)',
                         '-DOWN_FONT_32=((const void*)32)', '-I', os.path.join(HERE, 'test'), '-o', exe,
-                        os.path.join(HERE, 'test', 'host.c')], check=True)
+                        os.path.join(HERE, 'test', 'host.c'), os.path.join(HERE, 'patch', 'bounce.c')], check=True)
         lines, titles = [], []
         for l in script.splitlines():
             if l.startswith('shot '):

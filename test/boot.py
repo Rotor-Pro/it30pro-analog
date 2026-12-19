@@ -172,6 +172,20 @@ class Booted(emulate.Flash):
         self.pins[2] = 0xFFFF
         self.run(450)
 
+    def menu(self):
+        """The MENU key, port C bit 12. The key scan only takes a key that is down alone: the power key (A 0) has to be up."""
+        self.pins[0] = self.pins.get(0, 0x40) | 1
+        self.run(100)
+        self.pins[2] = 0xFFFF & ~(1 << 12)
+        self.run(150)
+        self.pins[2] = 0xFFFF
+        self.run(700)
+
+    def game(self):
+        """struct game of patch/bounce.h, as far as it is needed here."""
+        b = bytes(self.u.mem_read(self.h['OWN_RAM'] + 0x40, 92))
+        return dict(need=b[17], phase=b[42], stage=b[43], shots=b[45], aim=struct.unpack_from('<b', b, 58)[0])
+
     def finger(self, *path):
         """Put a finger down at the first point, move it over the others, lift it."""
         h, u = self.h, self.u
@@ -215,9 +229,9 @@ class Booted(emulate.Flash):
     # ---- what the patch knows (patch/ui.c: state)
 
     def own(self):
-        mark, k0, k1, k2, total, sel, page, line = struct.unpack('<I7B', self.u.mem_read(self.h['OWN_RAM'], 11))
+        mark, k0, k1, k2, k3, total, sel, page, line, _, _, play = struct.unpack('<I9BxhB', self.u.mem_read(self.h['OWN_RAM'], 17))
         return dict(film=k0 & 31, light=k0 >> 5 & 1, thirds=k0 >> 6 & 1, stop=k1 & 15, sliders=k1 >> 4 & 1, touch=k1 >> 5 & 1,
-                    comp=(k2 + 1) // 2 if k2 & 1 else -(k2 // 2), sum=total, sel=sel, page=page, line=line, power=self.peek(self.h['A_POWER']))
+                    comp=(k2 + 1) // 2 if k2 & 1 else -(k2 // 2), sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
 
 
 def stock_screens(b):
@@ -234,6 +248,10 @@ def stock_screens(b):
     shot('SET, one down')
     b.finger(*[(160, y) for y in range(5, 160, 10)])
     shot("Godox's panel pulled down")
+    b.menu()
+    shot('MENU: the panel goes')
+    b.menu()
+    shot('MENU: the panel comes')
     return out
 
 
@@ -320,12 +338,63 @@ def check(model, out):
     ok('and then nothing reacts to a tap', b.own() == kept)
     shot('touch off')
     b.swipe(False)
+
+    # 3. the game, one click past ISO 6400
+    b.swipe(True)
+    film = b.own()['film']
+    while b.own()['line']:
+        b.set()
+    b.wheel(25 - film)
+    ok('ISO 6400 is still a film speed', b.own()['film'] == 25 and not b.own()['play'])
+    b.wheel(1)
+    shot('one click past ISO 6400')
+    ok('one click past it: Bounce is offered, and has not started', b.own()['play'] == 1)
+    b.wheel(-1)
+    ok('a click back: ISO 6400 again', b.own()['play'] == 0 and b.own()['film'] == 25)
+    b.wheel(1); b.swipe(False)
+    ok('found, but not played: the film speed is what it was before', b.own()['play'] == 0 and b.own()['film'] == film)
+    b.swipe(True); b.wheel(26 - film); b.set()
+    ok('SET starts it', b.own()['play'] == 2)
+    shot('Bounce')
+    power = b.own()['power']
+    b.wheel(4)
+    ok('the wheel tilts the flash, and leaves the power alone', b.game()['aim'] == 4 and b.own()['power'] == power)
+    b.set(); b.run(2500)
+    ok('SET fires: one shot taken', b.game()['shots'] == 1)
+    b.swipe(False); b.swipe(True)
+    ok("a swipe does nothing in the game; Godox's panel stays away", b.own()['play'] == 2 and b.own()['page'] == 0)
+    b.menu()
+    ok('MENU: out of it, with the film speed from before', b.own()['play'] == 0 and b.own()['film'] == film and b.own()['page'] == 0)
+    shot('after MENU')
+    b.menu()
+    shot("MENU again: Godox's panel")
+    b.run(900)
+    s = Booted(stock, h)                                       # a stock flash in the same mode
+    s.start(); s.run(600); s.menu(); s.run(1600)
+    ok("MENU again: Godox's panel, pixel for pixel", not different(b.frame, s.frame))
+    b.menu()
+    b.swipe(True); b.wheel(26 - film); b.set(); b.run(600)
+    while b.game()['shots'] < 12:                              # shots into the blue: what counts is the end
+        n = b.game()['shots']
+        b.set()
+        b.run(6000, lambda: b.game()['shots'] > n or b.game()['phase'] == 3)
+        b.run(6000, lambda: b.game()['phase'] in (0, 3))
+        b.run(500)
+    b.run(400)
+    b.poke(h['OWN_RAM'] + 7, 47)                               # a best score, whatever was shot
+    shot('the contact sheet')
+    ok('twelve shots, and the contact sheet', b.game()['phase'] == 3)
+    b.poke(h['A_CAMERA'], 1); b.run(300)
+    ok('a camera on the shoe ends it', b.own()['play'] == 0)
+    b.poke(h['A_CAMERA'], 0); b.run(600)
+    kept = b.own()
+    b.wheel(1); b.wheel(-1)                                    # something for the firmware to save
     b.run(4000)                                                # the firmware's own countdown, then its saver
     again = Booted(patched, h, b.page())
     again.start()
     a = again.own()
     ok('switched off and on: everything set is still set',
-       all(a[k] == kept[k] for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'power')))
+       all(a[k] == kept[k] for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'power', 'best')) and a['best'] == 47)
     again.run(900)
     shots.append(('after a restart', again.frame.copy()))
     if out:

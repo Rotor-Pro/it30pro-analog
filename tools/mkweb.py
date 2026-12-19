@@ -4,8 +4,8 @@
   python3 tools/mkweb.py            # write it (needs the six stock images in firmware/ and the build tools)
   python3 tools/mkweb.py --check    # say whether the file in the repository is what the source builds
 
-The page cannot compile, so it gets the compiled patch: for every model our own code, the six calls and one
-pointer that lead to it, and the "X" of the version text. Nothing of Godox's is in it. The two digit fonts are
+The page cannot compile, so it gets the compiled patch: for every model our own code, the calls, the jump
+and the pointer that lead to it, and the "X" of the version text. Nothing of Godox's is in it. The two digit fonts are
 made from Godox's own digits, so the page makes them itself from the reader's file (docs/installer/patch.js
 does what tools/mkfont.py does, with the filter weights written here as whole numbers so that no browser can
 round them differently), and then compares the whole result with the MD5 written here, which is the MD5 of

@@ -30,6 +30,7 @@ CODE = {
     'LV_OBJ_ADD_EVENT_CB': (0x0803C330, ''),
     'LV_OBJ_GET_CHILD':   (0x0803D7F8, ''),
     'LV_OBJ_SET_LOCAL_STYLE_PROP': (0x080404F8, ''),
+    'LV_OBJ_INVALIDATE_AREA': (0x0803F008, ''),
     'LV_INDEV_GET_ACT':   (0x0803A13C, ''),
     'LV_INDEV_GET_GESTURE_DIR': (0x0803A148, ''),
     'LV_EVENT_GET_CODE':  (0x08038504, ''),
@@ -38,6 +39,7 @@ CODE = {
     'STOCK_READ':         (0x0802C7AC, "LVGL's encoder input: SET"),
     'STOCK_UP':           (0x0801534C, 'the wheel, one direction'),
     'STOCK_DOWN':         (0x0800E1D4, 'the wheel, the other'),
+    'STOCK_MENU':         (0x080178AC, 'what the MENU key does'),
     'STOCK_UNPACK':       (0x08031540, 'settings record -> variables'),
     'STOCK_PACK':         (0x0800DF14, 'variables -> settings record'),
     'STOCK_SAVE_SOON':    (0x0801D90C, '"a setting changed"'),
@@ -65,6 +67,7 @@ RAM = {
     'A_FEET':        (0x20000ED5, ''),
     'A_SET_KEY':     (0x20000A00, 'SET as last read'),
     'A_DIAL_GROUP':  (0x20000A14, "LVGL's focus group"),
+    'A_TICK':        (0x20000AC0, "LVGL's clock, ms"),
     'A_LOCKS':       (0x2000007A, 'bit 1: the wheel is ignored, just after "turn the dial to unlock"'),
     'A_MAIN_SCREEN': (0x20000648, 'widget handles from here on'),
     'A_VALUE_BOX':   (0x20001298, ''),
@@ -87,6 +90,16 @@ def bl_target(d, off):
     i1, i2 = (~((l >> 13) ^ s)) & 1, (~((l >> 11) ^ s)) & 1
     v = (s << 24) | (i1 << 23) | (i2 << 22) | ((h & 0x3FF) << 12) | ((l & 0x7FF) << 1)
     return BASE + off + 4 + (v - (1 << 25) if s else v)
+
+
+def jumps(d, target):
+    """Every B.W to target."""
+    out = []
+    for off in range(0, 0x90000, 2):
+        h, l = struct.unpack_from('<HH', d, off)
+        if h & 0xF800 == 0xF000 and l & 0xD000 == 0x9000 and bl_target(d[off:off + 2] + struct.pack('<H', l | 0x4000), 0) == target - off:
+            out.append(BASE + off)
+    return out
 
 
 def calls(img, target, lo=0, hi=1 << 32):
@@ -132,6 +145,7 @@ def model(name, ref, log):
     s['SITE_BAND'] = one(name + ' band call', calls(img, out['STOCK_DRAWER']))
     s['SITE_UP'] = one(name + ' wheel up', calls(img, out['STOCK_UP']))
     s['SITE_DOWN'] = one(name + ' wheel down', calls(img, out['STOCK_DOWN']))
+    s['SITE_MENU'] = one(name + ' jump to MENU', jumps(d, out['STOCK_MENU']))
     s['SITE_UNPACK'] = one(name + ' unpack call', calls(img, out['STOCK_UNPACK']))
     s['SITE_PACK_SAVER'] = one(name + ' pack in saver', calls(img, out['STOCK_PACK'], out['STOCK_SAVER'], out['STOCK_SAVER'] + 0x20))
     s['SITE_PACK_TRIGGER'] = calls(img, out['STOCK_PACK'], out['STOCK_TRIGGER'], out['STOCK_TRIGGER'] + 0xB0)[0]

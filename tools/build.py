@@ -11,7 +11,7 @@ file models/<image>.h was made for (its MD5 is written there), or this refuses.
 
 What changes in the image, and nothing else:
   - code and two fonts in the erased flash behind the application
-  - six calls and one pointer, which lead there
+  - six calls, one jump and one pointer, which lead there
   - "V" to "X" in the two version texts (so Device Info shows a patched flash)
   - the MD5 in the trailer, which the updater checks
 """
@@ -21,15 +21,17 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mkfont
 
-VERSION     = 19
+VERSION     = 20
 BASE        = 0x0800C000
 FREE_END    = 0xA0000          # the hot-shoe MCU's image follows
 PAYLOAD_END = 0xA8000          # the trailer follows
 MAGIC       = bytes.fromhex('aa55669977882233')
 RECORD      = b'iT3d'
+MEASURE     = False            # --measure: Bounce says how many pictures a second the flash managed
 # site: (the stub's entry, the stock routine that is called there)
 CALLS = {'SITE_BAND': (0, 'STOCK_DRAWER'), 'SITE_UP': (8, 'STOCK_UP'), 'SITE_DOWN': (12, 'STOCK_DOWN'),
          'SITE_UNPACK': (16, 'STOCK_UNPACK'), 'SITE_PACK_TRIGGER': (20, 'STOCK_PACK'), 'SITE_PACK_SAVER': (20, 'STOCK_PACK')}
+JUMPS = {'SITE_MENU': (24, 'STOCK_MENU')}      # the same for a plain jump
 
 
 def header(model):
@@ -51,12 +53,12 @@ def stock(model):
     return d
 
 
-def bl(site, target):
+def bl(site, target, link=1):
     off = target - (site + 4)
     assert not off & 1 and -(1 << 24) <= off < 1 << 24
     s, i1, i2 = (off >> 24) & 1, (off >> 23) & 1, (off >> 22) & 1
     return struct.pack('<HH', 0xF000 | s << 10 | (off >> 12) & 0x3FF,
-                       0xD000 | (i1 ^ s ^ 1) << 13 | (i2 ^ s ^ 1) << 11 | (off >> 1) & 0x7FF)
+                       (0xD000 if link else 0x9000) | (i1 ^ s ^ 1) << 13 | (i2 ^ s ^ 1) << 11 | (off >> 1) & 0x7FF)
 
 
 def binutils(name):
@@ -76,13 +78,16 @@ def compile_stub(model, at, font24, font32, stop, iso_thirds, version):
         f = lambda n: os.path.join(td, n)
         subprocess.run(cc + ['-x', 'assembler-with-cpp', '-include', head, '-c', os.path.join(HERE, 'patch', 'entry.S'),
                              '-o', f('entry.o')], check=True)
-        subprocess.run(cc + ['-Os', '-ffreestanding', '-fno-builtin', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
-                             '-ffunction-sections', '-Wall', '-Wextra', '-Werror', '-include', head,
+        C = ['-Os', '-ffreestanding', '-fno-builtin', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
+             '-ffunction-sections', '-Wall', '-Wextra', '-Werror']
+        subprocess.run(cc + C + ['-include', head,
                              '-DDEFAULT_STOP=%d' % stop, '-DISO_THIRDS=%d' % iso_thirds, '-DVERSION=%d' % version,
                              '-DOWN_FONT=((const void*)0x%08X)' % font24, '-DOWN_FONT_32=((const void*)0x%08X)' % font32,
                              '-c', os.path.join(HERE, 'patch', 'ui.c'), '-o', f('ui.o')], check=True)
+        subprocess.run(cc + C + ['-include', head] + (['-DBOUNCE_MEASURE'] if MEASURE else []) +
+                            ['-c', os.path.join(HERE, 'patch', 'bounce.c'), '-o', f('bounce.o')], check=True)
         subprocess.run([binutils('ld.bfd'), '-T', os.path.join(HERE, 'patch', 'stub.ld'), '--defsym', 'STUB_AT=0x%X' % at,
-                        '-o', f('stub.elf'), f('entry.o'), f('ui.o')], check=True)
+                        '-o', f('stub.elf'), f('entry.o'), f('ui.o'), f('bounce.o')], check=True)
         sizes = subprocess.run([binutils('size'), '-A', f('stub.elf')], check=True, capture_output=True, text=True).stdout
         for l in sizes.splitlines():
             p = l.split()
@@ -125,6 +130,11 @@ def patch(model, stop, iso_thirds, mark):
         if d[o:o + 4] != bl(h[site], h[routine]):
             sys.exit('%s: no call of %s at 0x%08X' % (model, routine, h[site]))
         put('call at 0x%08X' % h[site], h[site], bl(h[site], at + entry))
+    for site, (entry, routine) in JUMPS.items():
+        o = h[site] - BASE
+        if d[o:o + 4] != bl(h[site], h[routine], 0):
+            sys.exit('%s: no jump to %s at 0x%08X' % (model, routine, h[site]))
+        put('jump at 0x%08X' % h[site], h[site], bl(h[site], at + entry, 0))
     o = h['SITE_READ_PTR'] - BASE
     if struct.unpack_from('<I', d, o)[0] != h['STOCK_READ'] | 1:
         sys.exit('%s: no pointer to the input routine at 0x%08X' % (model, h['SITE_READ_PTR']))
@@ -166,8 +176,11 @@ def main():
     p.add_argument('--fnumber', type=float, default=8)
     p.add_argument('--iso', type=float, default=400)
     p.add_argument('--no-mark', action='store_true')
+    p.add_argument('--measure', action='store_true', help='a test build: the game shows how fast the screen was')
     p.add_argument('--verify', metavar='IMAGE')
     a = p.parse_args()
+    global MEASURE
+    MEASURE = a.measure
     if a.verify:
         image = open(a.verify, 'rb').read()
         at = image.rfind(RECORD, 0, FREE_END)
@@ -191,7 +204,7 @@ def main():
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
     for m in models:
         image, touched, (at, size) = patch(m, stop, thirds, not a.no_mark)
-        out = os.path.join(HERE, 'out', '%s_analog_v%d.bin' % (m, VERSION))
+        out = os.path.join(HERE, 'out', '%s_analog_v%d%s.bin' % (m, VERSION, '-measure' if MEASURE else ''))
         open(out, 'wb').write(image)
         print('%s  patch at 0x%08X, %d bytes' % (os.path.relpath(out, HERE), at, size))
         if not verify(m, open(out, 'rb').read(), stop, thirds, not a.no_mark):

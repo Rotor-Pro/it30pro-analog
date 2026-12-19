@@ -38,6 +38,7 @@ The installer:
 7. TTL and Multi look and work as before.
 8. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
 9. Wireless, both as master and as receiver.
+10. MENU opens and closes Godox's panel, as before.
 
 If the flash does not start: switch it off, hold MENU, plug in USB, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
 is not part of the update file, and the patch does not touch it.

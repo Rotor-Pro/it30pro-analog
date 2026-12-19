@@ -24,7 +24,7 @@ camera only closes the centre contact to fire, so the calculator stays. Put the 
 Godox's M screen is back by itself, with the aperture and film speed the camera reports; take it off and the
 calculator returns.
 
-The patch is a layer on top of Godox's firmware. It adds its own code behind Godox's, leads seven places in Godox's
+The patch is a layer on top of Godox's firmware. It adds its own code behind Godox's, leads eight places in Godox's
 code to it, and marks the version text with an X. Everything else, the light output and TTL included, is Godox's
 own code, byte for byte. Installing Godox's file again removes it.
 
@@ -55,12 +55,12 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v19.bin`, and only if it is byte for byte the build that was tested. To write it to
+That writes `iT30ProF_V1.02_analog_v20.bin`, and only if it is byte for byte the build that was tested. To write it to
 the flash, put the flash in update mode (menu, list icon, Device Info, plug in the cable, tap Upgrade) and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v19.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v20.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -92,7 +92,7 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 
 | Setting | |
 |---|---|
-| ISO | film speed, 25 to 6400 |
+| ISO | film speed, 25 to 6400. Officially |
 | Steps | the dial moves by whole stops or by thirds |
 | Comp. | flash compensation, ±3 stops. +1 gives the film one stop more light |
 | Layout | *Table*: the three numbers and five apertures at a glance. *Sliders*: three strips on the whole screen |
@@ -100,6 +100,12 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 | Touch | *On*: drag the strips and tap the numbers. *Off*: only swipes count |
 
 All of them survive power-off, and so does the aperture.
+
+### One more thing
+
+There is something on the flash that is not a calculator, for the evening when the light is gone. It is hidden, and it
+stays out of your way until you look for it. It never fires the flash and changes none of your settings, and MENU always
+gets you out. Where is it? Not every film stops at ISO 6400.
 
 ## Models
 
@@ -132,10 +138,10 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v19.bin` for every stock file it finds, and checks each one. Another version of
+   It builds `out/<name>_analog_v20.bin` for every stock file it finds, and checks each one. Another version of
    clang may give other bytes than the tested build; `tools/patch.py` always gives that one. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v19.bin --send` (needs `pip install hidapi`), or
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v20.bin --send` (needs `pip install hidapi`), or
    with Godox's G3 updater. Device Info then shows `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.
@@ -171,13 +177,14 @@ tools/     build.py      stock image + patch -> patched image, and the check of 
 test/      host.c        the patch's logic, run on a computer
            emulate.py    Godox's settings code, stock against patched
            boot.py       the whole flash, booted and operated in an emulator
+           bounce.py     no spoilers
            installer.html  the installer's patcher and sender, checked in a browser
 ```
 
 The tests need `pip install -r requirements.txt` and the stock images:
 
 ```bash
-python3 test/emulate.py && python3 test/boot.py
+python3 test/emulate.py && python3 test/boot.py && python3 test/bounce.py
 ```
 
 For the installer, serve the folder (`python3 -m http.server`) and open `test/installer.html` through it.

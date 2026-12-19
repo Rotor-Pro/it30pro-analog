@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import build
 
 PAGE, SLOTS, RECORD = 0x0800B800, 25, 80
-SPARE = 41
+SPARE, KEPT = 41, 4
 RAM_END = 0x20020000
 STOP = 0x08000100
 
@@ -83,7 +83,7 @@ def newest(page):
 
 def without(record):
     b = bytearray(record)
-    for i in range(SPARE, SPARE + 3):
+    for i in range(SPARE, SPARE + KEPT):
         b[i] &= 1
     return bytes(b)
 
@@ -108,7 +108,7 @@ def check(model):
     f.poke(h['A_POWER'], 30)
     f.save()
     slot, record = newest(f.page())
-    ok('the stock firmware makes and saves a record here (slot %s)' % slot, record is not None and record[SPARE:SPARE + 3] == bytes(x & 1 for x in record[SPARE:SPARE + 3]))
+    ok('the stock firmware makes and saves a record here (slot %s)' % slot, record is not None and record[SPARE:SPARE + KEPT] == bytes(x & 1 for x in record[SPARE:SPARE + KEPT]))
     page = f.page()
 
     s, p = Flash(stock, h, page), Flash(patched, h, page)
@@ -125,7 +125,7 @@ def check(model):
     ok('and the firmware\'s RAM is still the same', same(s.ram(), p.ram()))
 
     own = h['OWN_RAM']
-    mine = [0x75, 0x2A, 0x13]
+    mine = [0x75, 0x2A, 0x13, 0x4B]
     p.poke(own + 4, *mine)
     p.save()
     n, r = newest(p.page())
@@ -135,15 +135,15 @@ def check(model):
     page = p.page()
     s, p = Flash(stock, h, page), Flash(patched, h, page)
     s.call(h['STOCK_LOADER']); p.call(h['STOCK_LOADER'])
-    ok('restart: our settings are back', list(p.peek(own + 4, 3)) == mine)
+    ok('restart: our settings are back', list(p.peek(own + 4, KEPT)) == mine)
     clean = bytearray(page)
-    for i in range(SPARE, SPARE + 3):
+    for i in range(SPARE, SPARE + KEPT):
         clean[n * RECORD + i] &= 1
     c = Flash(stock, h, bytes(clean))
     c.call(h['STOCK_LOADER'])
     diff = [i for i, (x, y) in enumerate(zip(s.ram(), c.ram())) if x != y]
     raw = h['A_PACKED'] - 0x20000000 - RECORD
-    ok('back to the stock firmware: it reads this record as its own', all(raw + SPARE <= i < raw + SPARE + 3 for i in diff))
+    ok('back to the stock firmware: it reads this record as its own', all(raw + SPARE <= i < raw + SPARE + KEPT for i in diff))
     p.save()
     ok('and the patched one does not save again for nothing', p.page() == page)
 
@@ -163,13 +163,13 @@ def check(model):
         e.save()
     again = Flash(patched, h, e.page())
     again.call(h['STOCK_LOADER'])
-    ok('%d more saves, %d erase(s) by the firmware: our settings are still there' % (SLOTS + 3, len(erased)), list(again.peek(own + 4, 3)) == mine and len(erased) > 0)
+    ok('%d more saves, %d erase(s) by the firmware: our settings are still there' % (SLOTS + 3, len(erased)), list(again.peek(own + 4, KEPT)) == mine and len(erased) > 0)
 
     # no record at all
     v = Flash(patched, h)
     v.call(h['STOCK_LOADER'])
     v.save()
-    ok('a flash without any record: ours start at nothing set', list(v.peek(own + 4, 3)) == [0, 0, 0])
+    ok('a flash without any record: ours start at nothing set', list(v.peek(own + 4, KEPT)) == [0] * KEPT)
     return all(say)
 
 

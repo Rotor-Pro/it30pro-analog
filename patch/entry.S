@@ -12,6 +12,7 @@
 @   +16  load    in place of the settings unpacker, at its call in the start-up loader
 @   +20  pack    in place of the settings packer, at its calls in the save
 @                trigger and in the saver
+@   +24  menu    in place of what the MENU key does, at the key scan's one jump to it
 
     .syntax unified
     .thumb
@@ -26,6 +27,7 @@ _entries:
     b.w     down
     b.w     load
     b.w     pack
+    b.w     menu
 
 @ The band: ours when c_band says so, else the stock drawer, untouched.
     .thumb_func
@@ -76,6 +78,17 @@ down:
     ldr     r12, =STOCK_DOWN + 1
     bx      r12
 9:  bx      lr
+
+@ MENU: out of the game when c_menu says it was for us, else what it always does.
+    .thumb_func
+menu:
+    push    {r3, lr}
+    bl      c_menu
+    pop     {r3, lr}
+    cbnz    r0, 1f
+    ldr     r12, =STOCK_MENU + 1
+    bx      r12
+1:  bx      lr
 
 @ Start-up: the firmware unpacks its settings record as ever, then c_load takes
 @ our bits out of the record.

@@ -4,8 +4,11 @@
      set | dial N | swipe up|down | tap X Y | drag X Y DX | power TENTHS | mode 0|1|2
      camera 0|1 | feet 0|1 | rebuild | restart | show TITLE | dump FILE
    show prints the state in words, dump writes the widget tree for tools/render.py. */
-typedef struct { unsigned mark; unsigned char kept[3], sum, sel, page, line, moved; short drag; } host_state;
+typedef struct { unsigned mark; unsigned char kept[4], sum, sel, page, line, moved; short drag; unsigned char play, film_was; } host_state;
 static host_state host_own;
+static unsigned host_now;
+#include "../patch/bounce.h"
+static game host_game;
 #include "../patch/ui.c"
 
 unsigned char host_ram[0x2000];
@@ -42,6 +45,7 @@ static int h_dir(void *i) { (void)i; return swipe_dir; }
 static int h_code(event *e) { return e->code; }
 static obj *h_target(event *e) { return e->target; }
 static void h_save(void) { saves++; }
+static void h_dirty(obj *o, const area *a) { (void)o; (void)a; }
 
 void *host_fn(unsigned a)
 {
@@ -51,7 +55,7 @@ void *host_fn(unsigned a)
         { LV_OBJ_ADD_FLAG, h_addf }, { LV_OBJ_CLEAR_FLAG, h_clrf }, { LV_OBJ_ADD_EVENT_CB, h_cb },
         { LV_OBJ_GET_CHILD, h_child }, { LV_OBJ_SET_LOCAL_STYLE_PROP, h_prop }, { LV_INDEV_GET_ACT, h_act },
         { LV_INDEV_GET_GESTURE_DIR, h_dir }, { LV_EVENT_GET_CODE, h_code }, { LV_EVENT_GET_TARGET, h_target },
-        { STOCK_SAVE_SOON, h_save } };
+        { STOCK_SAVE_SOON, h_save }, { LV_OBJ_INVALIDATE_AREA, h_dirty } };
     for (unsigned i = 0; i < sizeof t / sizeof *t; i++)
         if (t[i].a == a)
             return t[i].f;
@@ -77,7 +81,7 @@ static obj *hit(int x, int y)
     }
     return 0;
 }
-static void refresh(int set) { u8 rec[16] = { 0 }; rec[0xE] = set; c_read(rec, 0); rec[0xE] = 0; c_read(rec, 1); c_read(rec, 0); }
+static void refresh(int set) { u8 rec[16] = { 0 }; host_now += 25; rec[0xE] = set; c_read(rec, 0); rec[0xE] = 0; c_read(rec, 1); c_read(rec, 0); }
 static void fresh_widgets(void)
 {
     static const unsigned slots[] = { A_VALUE_BOX, A_PW_SLIDER, A_BTN_PLUS, A_BTN_MINUS, A_PULL_DOWN };

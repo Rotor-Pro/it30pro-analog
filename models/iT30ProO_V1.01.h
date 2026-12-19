@@ -13,6 +13,7 @@
 #define LV_OBJ_ADD_EVENT_CB          0x0803C0D0
 #define LV_OBJ_GET_CHILD             0x0803D598
 #define LV_OBJ_SET_LOCAL_STYLE_PROP  0x08040298
+#define LV_OBJ_INVALIDATE_AREA       0x0803EDA8
 #define LV_INDEV_GET_ACT             0x08039EDC
 #define LV_INDEV_GET_GESTURE_DIR     0x08039EE8
 #define LV_EVENT_GET_CODE            0x080382A4
@@ -21,6 +22,7 @@
 #define STOCK_READ                   0x0802C54C  /* LVGL's encoder input: SET */
 #define STOCK_UP                     0x08014B9C  /* the wheel, one direction */
 #define STOCK_DOWN                   0x0800E20C  /* the wheel, the other */
+#define STOCK_MENU                   0x080170D8  /* what the MENU key does */
 #define STOCK_UNPACK                 0x080312E0  /* settings record -> variables */
 #define STOCK_PACK                   0x0800DF4C  /* variables -> settings record */
 #define STOCK_SAVE_SOON              0x0801D570  /* "a setting changed" */
@@ -48,6 +50,7 @@
 #define A_FEET                       0x20000F1D
 #define A_SET_KEY                    0x20000A48  /* SET as last read */
 #define A_DIAL_GROUP                 0x20000A5C  /* LVGL's focus group */
+#define A_TICK                       0x20000B08  /* LVGL's clock, ms */
 #define A_LOCKS                      0x2000007A  /* bit 1: the wheel is ignored, just after "turn the dial to unlock" */
 #define A_MAIN_SCREEN                0x20000690  /* widget handles from here on */
 #define A_VALUE_BOX                  0x200012E0
@@ -64,6 +67,7 @@
 #define SITE_BAND                    0x08044D9E
 #define SITE_UP                      0x0800DE6A
 #define SITE_DOWN                    0x0800DE74
+#define SITE_MENU                    0x08015518
 #define SITE_UNPACK                  0x08019284
 #define SITE_PACK_SAVER              0x0801D58A
 #define SITE_PACK_TRIGGER            0x0801682C

@@ -32,6 +32,7 @@ Each build answered one question. The ones that went wrong taught the most.
 | 15 | what if a camera is connected? | reading the code showed that the cover would have stayed; fixed before anyone met it |
 | 17 | can settings survive power-off without flash code of our own? | yes, inside the firmware's record |
 | 19 | one source for six models | this repository |
+| 20 | can the patch paint its own pixels, and fast enough? | yes: LVGL hands over its buffer, and only what moves is painted again |
 
 ## 3. From one model to six
 

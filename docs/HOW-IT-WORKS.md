@@ -1,13 +1,13 @@
 # How the patch works
 
-Two source files: [`patch/ui.c`](../patch/ui.c) is everything the screen shows and does, and
-[`patch/entry.S`](../patch/entry.S) is the thin layer between it and the stock code. They are compiled once per
-model, with that model's address table (`models/<image>.h`) included in front.
+[`patch/ui.c`](../patch/ui.c) is everything the screen shows and does, and [`patch/entry.S`](../patch/entry.S) is the
+thin layer between it and the stock code. (There is a third file. If you want to find it out on the flash, do not
+read it.) They are compiled once per model, with that model's address table (`models/<image>.h`) included in front.
 
 ## What changes in the image
 
 The application leaves about 65 KB of erased flash behind it. The patch lives there, with two sizes of the
-flash's own digits. Seven places in the stock code are bent to reach it:
+flash's own digits. Eight places in the stock code are bent to reach it:
 
 | Place | Stock | Patched |
 |---|---|---|
@@ -16,6 +16,7 @@ flash's own digits. Seven places in the stock code are bent to reach it:
 | two calls in the dial routine | one handler per direction | asks us first; runs the stock handler unless our screen is up |
 | the start-up loader's call of the settings unpacker | unpacks the record | the same, then takes our bits out of the record |
 | two calls of the settings packer | packs the record | the same, then adds our bits |
+| the key scan's jump to what MENU does | Godox's panel, or a page back | the same, except in the one place where MENU is our way out |
 
 Then there are two `V` → `X` in the version texts, so Device Info tells a patched flash apart, and the MD5 in the trailer, which
 the updater checks. `tools/build.py` proves after every build that nothing else differs.
@@ -45,7 +46,7 @@ Compensation acts like a change of film speed: +1 asks for twice the light.
 ## Where its memory is
 
 The firmware's RAM map ends exactly where its stack begins, about 3 KB below the end of the chip's RAM. In all six
-images nothing refers to that gap but one word at `0x2001FFF0`. The patch's 14 bytes of state are at `0x2001FC00`.
+images nothing refers to that gap but one word at `0x2001FFF0`. The patch's state, about 120 bytes, is at `0x2001FC00`.
 Nobody clears them at start-up, so they are believed only when they carry the patch's mark.
 
 The widgets are not listed anywhere: each one's `user_data` points to the next, starting at the stock value box. When

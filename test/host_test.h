@@ -23,3 +23,5 @@ void *host_fn(unsigned addr);
 #define S16(p, at) (*(short *)((unsigned char *)(p) + (at)))
 #define FW(a, ret, ...) ((ret (*)(__VA_ARGS__))host_fn(a))
 #define OWN (&host_own)
+#define GAME (&host_game)
+#define NOW host_now

@@ -239,7 +239,7 @@ function finished(result) {
   $('r-install').innerHTML = S.back
     ? `Done. Unplug the flash and switch it on. It is as Godox made it; Device Info shows <code>${v}</code>.${odd}`
     : `Done. Unplug the flash and switch it on. Menu → Device Info now shows <code>X${v.slice(1)}</code> instead of <code>${v}</code>.${odd}
-    <div class="after"><h3>On the flash, in M with nothing on the shoe</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul></div>`;
+    <div class="after"><h3>On the flash, in M with nothing on the shoe</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
 }
 
 // the flash's screen beside the steps
