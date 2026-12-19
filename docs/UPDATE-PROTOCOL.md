@@ -82,5 +82,6 @@ The flash cannot be read back, so its answers are all there is to go by.
 * What the bootloader does with a block number outside the image. Not something to try.
 * What happens after an interrupted transfer. Godox's own instructions (hold MENU, plug in) imply the bootloader
   survives it, and the update file does not contain the bootloader, but it has not been tried here.
-* Whether the other five models' bootloaders answer the same. Their trailers follow the same naming, and G3 has one
-  code path for all of them.
+* How the other models' bootloaders answer. An iT30Pro L answered every block with another code than `05`, and worked
+  afterwards; which code has not been reported yet. Nothing is known for C, N, S and O. Their trailers follow the same
+  naming, and G3 has one code path for all of them.

@@ -32,7 +32,8 @@ Both have been seen on a real flash: the calculator, and the step back to Godox'
 a Fujifilm camera. See [docs/TESTING.md](docs/TESTING.md).
 
 > **This is an unofficial modification, made without Godox.** It may void your warranty. You flash it at your own risk.
-> Only the Fujifilm version has been used on a real flash; the other five have been tested in an emulator only. See
+> The Fujifilm version is the one this was made on. Owners have reported the Nikon and Leica versions working on their
+> flashes; the other three have been tested in an emulator only. See
 > [docs/TESTING.md](docs/TESTING.md).
 
 ## Installing it
@@ -123,10 +124,10 @@ What it does and does not do, for anyone checking the code:
 |---|---|---|---|
 | iT30Pro F (Fujifilm) | V1.02 | ✓ | ✓ |
 | iT30Pro C (Canon) | V1.02 | – | ✓ |
-| iT30Pro N (Nikon) | V1.02 | – | ✓ |
+| iT30Pro N (Nikon) | V1.02 | ✓ reported by an owner | ✓ |
 | iT30Pro S (Sony) | V1.07 | – | ✓ |
 | iT30Pro O (Olympus / Panasonic) | V1.01 | – | ✓ |
-| iT30Pro L (Leica) | V1.01 | – | ✓ |
+| iT30Pro L (Leica) | V1.01 | ✓ reported by an owner | ✓ |
 
 The shoe does not matter for a film camera, but the firmware does: use the one for the flash you have.
 

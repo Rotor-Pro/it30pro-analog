@@ -5,9 +5,10 @@ What has been seen on a real flash, and what has not:
 | | Real flash | Emulator |
 |---|---|---|
 | iT30Pro F | yes, in M with nothing on the shoe | yes |
-| iT30Pro C, N, S, O, L | **never** | yes |
+| iT30Pro N, L | reported working by their owners | yes |
+| iT30Pro C, S, O | **never** | yes |
 | iT30Pro F on a Fujifilm digital camera | yes: Godox's own screen comes back | the screen and dial only, with the camera flag set by hand |
-| the other five on a digital camera | **never** | the same |
+| the other five on a digital camera | **no report yet** | the same |
 
 If you try one of the untested ones, please report what you find, with the model and firmware version.
 
@@ -19,7 +20,7 @@ The installer:
 | The page's sender | its packets are the ones `tools/flash.py` sends, checked for all six images against a simulated flash |
 | `tools/patch.py` | makes all six images byte for byte as `tools/build.py` does, from Godox's archive or the `.bin` in it |
 | `tools/flash.py` | has written an iT30Pro F, which worked afterwards |
-| The page itself, from a browser to a real flash | Chrome on macOS has written an iT30Pro F, which worked afterwards |
+| The page itself, from a browser to a real flash | Chrome on macOS has written an iT30Pro F, which worked afterwards. An owner has written an iT30Pro L with it: the page did not know that flash's answers and warned, and the flash worked |
 | An interrupted transfer | **never tried** |
 | The download that starts when you choose your flash | works in Chrome on macOS |
 | Windows | **not yet tried**; Chrome and Edge need no driver for this kind of device |
