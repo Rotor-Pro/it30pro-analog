@@ -1,8 +1,8 @@
 # How the patch works
 
 [`patch/ui.c`](../patch/ui.c) is everything the screen shows and does, and [`patch/entry.S`](../patch/entry.S) is the
-thin layer between it and the stock code. (There is a third file. If you want to find it out on the flash, do not
-read it.) They are compiled once per model, with that model's address table (`models/<image>.h`) included in front.
+thin layer between it and the stock code. (A third, [`patch/bounce.c`](../patch/bounce.c), is a small game past
+the highest film speed; it paints into the buffer LVGL hands it and is otherwise on its own.) They are compiled once per model, with that model's address table (`models/<image>.h`) included in front.
 
 ## What changes in the image
 
@@ -16,7 +16,7 @@ flash's own digits. Eight places in the stock code are bent to reach it:
 | two calls in the dial routine | one handler per direction | asks us first; runs the stock handler unless our screen is up |
 | the start-up loader's call of the settings unpacker | unpacks the record | the same, then takes our bits out of the record |
 | two calls of the settings packer | packs the record | the same, then adds our bits |
-| the key scan's jump to what MENU does | Godox's panel, or a page back | the same, except in the one place where MENU is our way out |
+| the key scan's jump to what MENU does | Godox's panel, or a page back | the same, except in the game, where MENU leaves the game |
 
 Then there are two `V` → `X` in the version texts, so Device Info tells a patched flash apart, and the MD5 in the trailer, which
 the updater checks. `tools/build.py` proves after every build that nothing else differs.

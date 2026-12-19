@@ -119,7 +119,7 @@ def send(payload, name, logpath):
     import hid
     found = hid.enumerate(VID, PID)
     if not found:
-        raise Stop('no flash in update mode found')
+        raise Stop('no flash in update mode found. If Godox\'s own updater is open, close it: it keeps the flash to itself')
     if len(found) > 1:
         raise Stop('more than one such device is connected; leave only the flash')
     t0 = time.monotonic()

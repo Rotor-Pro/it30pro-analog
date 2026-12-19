@@ -163,7 +163,7 @@ class Booted(emulate.Flash):
         for _ in range(abs(clicks)):
             for pins in ((1, 0, 2, 3) if clicks > 0 else (2, 0, 1, 3)):
                 self.pins[7] = 0xFFFC | pins
-                self.run(4)
+                self.run(12)                                   # no quicker: this chip is much slower than the real one, and busy while it draws
             self.run(60)
 
     def set(self):
@@ -207,6 +207,19 @@ class Booted(emulate.Flash):
     def swipe(self, up):
         self.finger(*[(160, y) for y in (range(150, 40, -10) if up else range(40, 150, 10))])
 
+    def settings(self, up):
+        """Our settings page up, or down again. LVGL lets about one in twenty of these fingers pass without calling it a
+        swipe, on the stock screens too; then a hand does it again."""
+        for _ in range(3):
+            if self.own()['page'] != up:
+                self.swipe(up)
+        assert self.own()['page'] == up, 'three swipes, and nothing'
+
+    def awake(self):
+        """The flash goes to sleep a minute after the last click of the wheel; a simulated finger does not count."""
+        self.wheel(1)
+        self.wheel(-1)
+
     def start(self, mode=1):
         """From power-on to the main screen in a mode (0 TTL, 1 M, 2 Multi); True when it is there."""
         self.run(12000, lambda: self.peek(self.h['A_SCREEN_NO']) == 11)        # "slide right or turn the dial to unlock"
@@ -230,7 +243,7 @@ class Booted(emulate.Flash):
 
     def own(self):
         mark, k0, k1, k2, k3, total, sel, page, line, _, _, play = struct.unpack('<I9BxhB', self.u.mem_read(self.h['OWN_RAM'], 17))
-        return dict(film=k0 & 31, light=k0 >> 5 & 1, thirds=k0 >> 6 & 1, stop=k1 & 15, sliders=k1 >> 4 & 1, touch=k1 >> 5 & 1,
+        return dict(film=k0 & 31, light=k0 >> 5 & 1, thirds=k0 >> 6 & 1, stop=k1 & 15, sliders=~k1 >> 6 & 1, touch=k1 >> 5 & 1,
                     comp=(k2 + 1) // 2 if k2 & 1 else -(k2 // 2), sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
 
 
@@ -308,7 +321,7 @@ def check(model, out):
     b.wheel(-3)
     ok('and comes back at once', b.own()['power'] == 30)
     shot('the distance selected')
-    b.swipe(True)
+    b.settings(True)
     ok('swipe up: the settings', b.own()['page'] == 1)
     shot('settings')
     b.wheel(3)
@@ -317,13 +330,20 @@ def check(model, out):
     o = b.own()
     ok('compensation, one up: +1 stop, the distance stays, the power gives it', o['comp'] == 3 and o['power'] == 20)
     shot('compensation')
-    b.set(); b.wheel(1); b.set(); b.wheel(1); b.set(); b.wheel(1)
+    ok('it comes with the sliders', o['sliders'])
+    b.set(); b.wheel(1)
+    ok('layout: the table', not b.own()['sliders'])
+    b.settings(False); shot('the table'); b.settings(True)
+    while b.own()['line'] != 3:
+        b.set()
+    b.wheel(1); b.set(); b.wheel(1); b.set(); b.wheel(1)
     o = b.own()
-    ok('layout, screen, touch switched', o['sliders'] and o['light'] and o['touch'])
+    ok('layout back, screen, touch switched', o['sliders'] and o['light'] and o['touch'])
     shot('light, touch on')
-    b.swipe(False)
+    b.settings(False)
     ok("swipe down: back, and Godox's panel stays away", b.own()['page'] == 0)
     shot('sliders, light')
+    b.awake()
     before = b.own()
     b.drag(130, 34, 60)
     o = b.own()
@@ -331,20 +351,23 @@ def check(model, out):
     b.tap(290, 86)
     ok('touch: a tap on the aperture two to the right', b.own()['stop'] == before['stop'] + 2 and b.own()['sel'] == 1)
     shot('sliders after touch')
-    b.swipe(True); b.tap(240, 115)
+    b.settings(True); b.tap(240, 115)
     ok('touch: a tap on Screen: dark again', not b.own()['light'])
     b.drag(150, 80, -40)
     ok('touch: the compensation slider dragged to minus', b.own()['comp'] < 0)
+    b.tap(80, 115)
+    ok('touch: a tap on Layout: the table', not b.own()['sliders'])
     b.tap(160, 148)
     ok('touch: a tap on Touch turns it off', not b.own()['touch'])
     kept = b.own()
     b.tap(80, 115)
     ok('and then nothing reacts to a tap', b.own() == kept)
     shot('touch off')
-    b.swipe(False)
+    b.settings(False)
+    b.awake()
 
     # 3. the game, one click past ISO 6400
-    b.swipe(True)
+    b.settings(True)
     film = b.own()['film']
     while b.own()['line']:
         b.set()
@@ -355,9 +378,9 @@ def check(model, out):
     ok('one click past it: Bounce is offered, and has not started', b.own()['play'] == 1)
     b.wheel(-1)
     ok('a click back: ISO 6400 again', b.own()['play'] == 0 and b.own()['film'] == 25)
-    b.wheel(1); b.swipe(False)
+    b.wheel(1); b.settings(False)
     ok('found, but not played: the film speed is what it was before', b.own()['play'] == 0 and b.own()['film'] == film)
-    b.swipe(True); b.wheel(26 - film); b.set()
+    b.settings(True); b.wheel(26 - film); b.set()
     ok('SET starts it', b.own()['play'] == 2)
     shot('Bounce')
     power = b.own()['power']
@@ -377,7 +400,7 @@ def check(model, out):
     s.start(); s.run(600); s.menu(); s.run(1600)
     ok("MENU again: Godox's panel, pixel for pixel", not different(b.frame, s.frame))
     b.menu()
-    b.swipe(True); b.wheel(26 - film); b.set(); b.run(600)
+    b.settings(True); b.wheel(26 - film); b.set(); b.run(600)
     while b.game()['shots'] < 12:                              # shots into the blue: what counts is the end
         n = b.game()['shots']
         b.set()
@@ -397,8 +420,8 @@ def check(model, out):
     again = Booted(patched, h, b.page())
     again.start()
     a = again.own()
-    ok('switched off and on: everything set is still set',
-       all(a[k] == kept[k] for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'power', 'best')) and a['best'] == 47)
+    lost = {k: (kept[k], a[k]) for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'power', 'best') if a[k] != kept[k]}
+    ok('switched off and on: everything set is still set' + (' -- before, after: %s' % lost if lost else ''), not lost and a['best'] == 47)
     again.run(900)
     shots.append(('after a restart', again.frame.copy()))
     if out:

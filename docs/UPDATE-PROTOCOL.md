@@ -18,6 +18,8 @@ shows up on USB as
 This is Godox's own documented way, and it does not need the firmware behind the bootloader: it is the way back, too.
 (Device Info in the flash's settings leads to the same mode while the cable is in.)
 
+While Godox's updater is open it holds the device, and no other program finds it (seen on macOS).
+
 ## Frames
 
 Commands and answers are 64-byte reports of one shape:

@@ -54,12 +54,12 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v21.bin`, and only if it is byte for byte the build that was tested. To write it to
+That writes `iT30ProF_V1.02_analog_v22.bin`, and only if it is byte for byte the build that was tested. To write it to
 the flash, switch the flash off, hold MENU while you plug it into the computer (its screen should show the update), and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v21.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v22.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -91,20 +91,30 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 
 | Setting | |
 |---|---|
-| ISO | film speed, 25 to 6400. Officially |
+| ISO | film speed, 25 to 6400, and [one more thing](#one-more-thing) |
 | Steps | the dial moves by whole stops or by thirds |
 | Comp. | flash compensation, ±3 stops. +1 gives the film one stop more light |
-| Layout | *Table*: the three numbers and five apertures at a glance. *Sliders*: three strips on the whole screen |
+| Layout | *Sliders*: three strips on the whole screen, as it comes. *Table*: the three numbers and five apertures at a glance |
 | Screen | dark, or light for the sun |
 | Touch | *On*: drag the strips and tap the numbers. *Off*: only swipes count |
 
 All of them survive power-off, and so does the aperture.
 
+With the wide-angle panel out (the `W` symbol) the light does not reach as far. The distances take that into account.
+
 ### One more thing
 
-There is something on the flash that is not a calculator, for the evening when the light is gone. It is hidden, and it
-stays out of your way until you look for it. It never fires the flash and changes none of your settings, and MENU always
-gets you out. Where is it? Not every film stops at ISO 6400.
+There is a small game on the flash, for the evening when the light is gone. It waits one click past ISO 6400 in the
+settings. In *Bounce* you tilt a little flash with the dial and light somebody across the room with exactly as many
+bounces off ceiling and floor as they ask for. SET starts it and fires, MENU leaves it at any point.
+
+What it does and does not do, for anyone checking the code:
+
+* It is all in `patch/bounce.c`, with its pictures in `patch/bounce_art.h`, about 17 KB of the patch.
+* It only draws on the screen and reads the dial and SET. It never fires the flash and does not touch the power, the
+  aperture or the film speed; when you leave, they are what they were.
+* It keeps one thing: your best score, in the same spare bits of the settings record as the patch's other settings.
+* It does not run unless you start it, and it ends by itself when a camera talks to the flash.
 
 ## Models
 
@@ -137,12 +147,12 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v21.bin` for every stock file it finds, and checks each one. Another version of
+   It builds `out/<name>_analog_v22.bin` for every stock file it finds, and checks each one. Another version of
    clang may give other bytes than the tested build; `tools/patch.py` always gives that one. The tested build was
    made with Apple clang 17.0.0 (clang-1700.6.4.2) and GNU ld 2.24.90 (from Android NDK r10e); with these the bytes
    should come out the same. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v21.bin --send` (needs `pip install hidapi`), or
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v22.bin --send` (needs `pip install hidapi`), or
    with Godox's G3 updater. Device Info then shows `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.
@@ -179,7 +189,7 @@ tools/     build.py      stock image + patch -> patched image, and the check of 
 test/      host.c        the patch's logic, run on a computer
            emulate.py    Godox's settings code, stock against patched
            boot.py       the whole flash, booted and operated in an emulator
-           bounce.py     no spoilers
+           bounce.py     the game on its own: whole games played, and everything painted compared
            installer.html  the installer's patcher and sender, checked in a browser
 ```
 

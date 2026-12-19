@@ -9,9 +9,10 @@
  * the wheel changes what is selected. On the aperture, the number SET came from
  * stays as it is and the other one answers.
  *
- * Two layouts. "Table": the three numbers in a line, and five apertures with
- * what goes with each, under Godox's own top bar. "Sliders": the whole screen,
- * power, aperture and distance as three strips with the value in the middle.
+ * Two layouts. "Sliders", as it comes: the whole screen, power, aperture and
+ * distance as three strips with the value in the middle. "Table": the three
+ * numbers in a line, and five apertures with what goes with each, under Godox's
+ * own top bar.
  *
  * One click past the highest film speed waits a little game, Bounce (bounce.c):
  * SET starts it, MENU leaves it.
@@ -146,7 +147,7 @@ enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LI
    stay the firmware's own. All zero means nothing was ever set. */
 enum { SPARE = 41 };
 enum { FILM = 0x1F, LIGHT_ON = 0x20, THIRDS_ON = 0x40 };       /* kept[0]: film speed, the firmware's code - 5 */
-enum { APERTURE = 0x0F, SLIDERS_ON = 0x10, TOUCH_ON = 0x20 };  /* kept[1]: the marked aperture in stops from f/1 */
+enum { APERTURE = 0x0F, TOUCH_ON = 0x20, TABLE_ON = 0x40 };    /* kept[1]: the marked aperture in stops from f/1. 0x10 meant "Sliders" while Table was the layout it came with */
 enum { COMP = 0x1F };                                          /* kept[2]: compensation in thirds: 0, +1, -1, +2, -2 ... */
 enum { BEST = 0x7F };                                          /* kept[3]: the best score in Bounce, in tens: 120 is all there is */
 enum { KEPT = 4 };
@@ -176,7 +177,7 @@ static void keep(int which, int mask, int bits)
     save_soon();
 }
 static int light(void) { return (OWN->kept[0] & LIGHT_ON) != 0; }
-static int sliders(void) { return (OWN->kept[1] & SLIDERS_ON) != 0; }
+static int sliders(void) { return (OWN->kept[1] & TABLE_ON) == 0; }
 static int touch(void) { return (OWN->kept[1] & TOUCH_ON) != 0; }
 static int step(void)  { return OWN->kept[0] & THIRDS_ON ? 1 : 3; }   /* what one click of the wheel is, in thirds */
 static int whole(int thirds)                   /* on a whole stop, if that is the step */
@@ -855,7 +856,7 @@ static void change(int line, int dir)          /* one click on a line of the set
     case LINE_COMP:   set_comp(comp() + dir * step()); break;
     case LINE_STEPS:  keep(0, THIRDS_ON, ~OWN->kept[0] & THIRDS_ON); follow(); break;   /* back on whole stops at once */
     case LINE_SCREEN: keep(0, LIGHT_ON, ~OWN->kept[0] & LIGHT_ON); break;
-    case LINE_LAYOUT: keep(1, SLIDERS_ON, ~OWN->kept[1] & SLIDERS_ON); break;
+    case LINE_LAYOUT: keep(1, TABLE_ON, ~OWN->kept[1] & TABLE_ON); break;
     case LINE_TOUCH:  keep(1, TOUCH_ON, ~OWN->kept[1] & TOUCH_ON); break;
     }
 }

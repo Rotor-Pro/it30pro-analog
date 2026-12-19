@@ -2,8 +2,8 @@
 'use strict';
 
 const GODOX_PAGE = 'https://www.godox.com/product-e/iT30Pro.html#download', GODOX_FILES = 'https://www.godox.com/Downloads/';
-const CAPS = ['Power, aperture and distance in M, with nothing on the shoe. Set two; the flash gives the third.',
-  'The other layout: three sliders on the whole screen. Orange is what the dial turns, blue is the answer.',
+const CAPS = ['Power, aperture and distance in M, with nothing on the shoe. Set two; the flash gives the third. Orange is what the dial turns.',
+  'The other layout, a table: five apertures at a glance, with what goes with each.',
   'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
@@ -178,7 +178,7 @@ const LINUX_BOX = `<div class="msg info linux"><b>On Linux, do this once</b>Linu
   <pre id="cmd">${esc(LINUX_COMMAND)}</pre><div class="row"><button class="btn plain" id="copy-cmd">Copy the command</button></div>
   <p>It asks for your password because it adds a system rule: <code>${LINUX_FILE}</code>. Delete that file to undo it. Use Chrome or Edge from a .deb or .rpm package; Snap and Flatpak versions may block USB devices all the same.</p></div>`;
 
-const NOT_FOUND = 'Was the flash off, and did you hold MENU while plugging it in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
+const NOT_FOUND = 'Is Godox\'s own updater open? Close it: it keeps the flash to itself. Was the flash off, and did you hold MENU while plugging it in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
 
 async function connect() {
   $('dev-msg').innerHTML = '';
