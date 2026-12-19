@@ -121,7 +121,7 @@ hand.
 | Dial, SET, MENU | H0 H1, C14, C12 | C7 C9, C12, A9 | C15 H0, C14, C1 |
 | Key held for update mode | MENU | SET | SET |
 
-Without its model mark the iT32's firmware restarts for ever, and so does the iT32R's. A file for the wrong one of the two
-therefore does not start; the right one, installed the same way, does.
+Without its model mark the iT32's firmware restarts for ever, and so does the iT32R's (seen in the emulator). So a file for
+the wrong one of the two does not start. The page and `tools/flash.py` refuse to send it.
 
 The iT32's data sheet gives a guide number of 18. The table in its firmware, which Godox's own distance strip uses, says 15.4.

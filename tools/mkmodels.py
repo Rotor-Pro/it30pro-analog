@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write models/<image>.h: where everything the patch touches sits in each firmware.
 
-The Fuji image was mapped by hand (docs/FIRMWARE-MAP.md). For the others every
+The Fuji image was mapped by hand (docs/FIRMWARE.md). For the others every
 address is carried over by tools/port.py and then checked by what the bytes
 there are: a call has to reach the routine it should, a pointer has to hold it.
 

@@ -1,6 +1,6 @@
 # How this was found out
 
-Everything was done by reading the update file Godox publishes, and by trying things on one flash, an iT30Pro F. No
+Everything was done by reading the update file Godox publishes, and by trying things on two flashes, an iT30Pro F and later an iT32. No
 protection was broken, because there is none: the file is plain machine code.
 
 ## 1. Reading the image
@@ -35,9 +35,9 @@ Each build answered one question. The ones that went wrong taught the most.
 | 20 | can the patch paint its own pixels, and fast enough? | yes: LVGL hands over its buffer, and only what moves is painted again |
 | 21 | can the screen show a distance the flash cannot reach? | it could, with the distance held: the power ended at 1/1 and the number went on. A reader of the code found it. Now `test/host.c` turns the dial at random and compares the screen with the arithmetic |
 
-## 3. From one model to six
+## 3. From one model to eight
 
-The six images are builds of one source tree with the camera protocol exchanged. Code moves, RAM moves by a few dozen
+The six iT30 Pro images are builds of one source tree with the camera protocol exchanged. Code moves, RAM moves by a few dozen
 bytes, but the instructions stay. [`tools/port.py`](../tools/port.py) uses that:
 
 1. Disassemble both images and blank out everything that depends on an address.
@@ -54,7 +54,7 @@ Two things did **not** carry over, and were changed for every model: the first v
 Fuji's camera data, and their settings in record byte 79, which Sony uses.
 
 The iT32 and the iT32R came later. The iT32 is a relative, not a build of the same source: 54 % of the code lines up, which
-was still enough for most addresses. About ten were read by hand, and two things had changed under the same names: the
+was still enough for most addresses. About a dozen were read by hand, and two things had changed under the same names: the
 font records are larger, and the buttons sit on other pins. The iT32R was then carried over from the iT32.
 
 ## 4. Testing without the flashes

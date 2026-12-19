@@ -39,7 +39,7 @@ Everything is counted in thirds of a stop, so the exposure equation is a sum:
     distance = level − 4 · (power + aperture)        in 24ths of a doubling of distance, from 1 m
     level    = 24·log2(guide number) + 4 · (film speed above ISO 100 − compensation)
 
-The guide number is the firmware's own: 15 at ISO 100 in metres. Power is thirds under full, aperture is thirds from
+The guide number is the firmware's own: 15 at ISO 100 in metres, 15.4 on the iT32 and iT32R. Power is thirds under full, aperture is thirds from
 f/1. **One number, power + aperture, is the distance**; it is what the patch keeps while "the distance stays".
 Compensation acts like a change of film speed: +1 asks for twice the light.
 

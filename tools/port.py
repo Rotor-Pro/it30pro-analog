@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carry addresses from one iT30 Pro firmware to another by matching code.
+"""Carry addresses from one firmware to another by matching code: between the iT30 Pro models, and on to the iT32s.
 
 The C / N / S / F / O / L images are builds of one source tree: the same
 functions, moved, with the camera protocol exchanged. This disassembles both

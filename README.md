@@ -4,7 +4,13 @@ An exposure and distance calculator for the M mode of the **Godox iT30 Pro** and
 shows power, aperture and distance together, for the film speed you set. Set two of them and it gives you the third,
 so you can read the exact settings off the flash instead of working them out from a guide number.
 
-![The two layouts and the settings page](docs/img/overview.png)
+<img src="docs/img/on-a-film-camera.jpg" width="560" alt="An iT32 on a film camera. Its screen shows power 1/64, aperture f/1.4 and distance 1.9 m, each on its own slider.">
+
+*An iT32 on a film camera: at 1/64 and f/1.4 the light is right at 1.9 m.*
+
+The two layouts, the settings page and the light screen:
+
+![The two layouts, the settings page and the light screen](docs/img/overview.png)
 
 The stock flash has a distance scale, but it stays empty without a camera that reports aperture and film speed. This
 patch lets you enter them on the flash.
@@ -202,7 +208,7 @@ tools/     build.py      stock image + patch -> patched image, and the check of 
            port.py       carries addresses from one firmware to another by matching code
            mkmodels.py   uses it to write models/, and checks every address
            render.py     draws the screens on a computer
-test/      host.c        the patch's logic, run on a computer
+test/      host.c        the patch's logic, run on a computer (with host_test.h; walk.txt is a script for it)
            emulate.py    Godox's settings code, stock against patched
            boot.py       the whole flash, booted and operated in an emulator
            monkey.py     the same random taps and turns on the stock firmware and on the patched one, compared
@@ -226,6 +232,6 @@ non-profit. **Selling this, or charging for installing it, is not allowed withou
 issue.
 
 Godox's firmware is Godox's, and none of it is
-included. The digits on the screen are scaled from the stock image you provide, at build time or in the installer page. The picture in `docs/img` shows the
+included. The digits on the screen are scaled from the stock image you provide, at build time or in the installer page. The pictures in `docs/img` show the
 patch's screens, with Godox's own top bar above them. Godox, iT30 and iT32 are names of GODOX Photo
 Equipment Co., Ltd., which has nothing to do with this project.

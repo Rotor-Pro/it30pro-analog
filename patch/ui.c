@@ -1,4 +1,4 @@
-/* A screen for film cameras on the Godox iT30 Pro: what the patch shows and does.
+/* A screen for film cameras on the Godox iT30 Pro and iT32: what the patch shows and does.
  *
  * In M, with no camera on the shoe, the flash shows power, aperture and distance
  * together, and setting two of them gives the third:
