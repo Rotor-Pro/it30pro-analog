@@ -4,7 +4,7 @@
 const GODOX_PAGE = 'https://www.godox.com/product-e/iT30Pro.html#download', GODOX_FILES = 'https://www.godox.com/Downloads/';
 const CAPS = ['Power, aperture and distance in M, with nothing on the shoe. Set two; the flash gives the third. The white frame is where the dial is.',
   'The other layout, a table: five apertures at a glance, with what goes with each.',
-  'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch.',
+  'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
 const UPDATE_MODE = '<li>Switch the flash off.</li><li>Hold <kbd>MENU</kbd> on the flash while you plug it into your computer. Its screen should say <b>Upgrade</b>.</li>';

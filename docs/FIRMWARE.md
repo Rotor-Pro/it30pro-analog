@@ -81,7 +81,7 @@ the camera flag `0x2000051E` is 0. So on a film camera the strip stays empty.
 | `0x20000532` | bits 0–1: 0 TTL, 1 M, 2 Multi |
 | `0x2000053E` | power in tenths of a stop under full, 0 to 70; thirds are 3 and 7 |
 | `0x200005B3` | which guide number table: 0 = GN 15, else GN 11, with the `W` symbol in the top bar (the wide panel) |
-| `0x20000ED5` | feet instead of metres |
+| `0x20000ED5` | feet instead of metres; set by a camera, no menu for it was found |
 
 ## Two ways for the dial
 

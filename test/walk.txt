@@ -31,6 +31,18 @@ dial 1
 show touch on
 set
 dial 1
+show units: feet
+restart
+swipe up
+show after a restart: still feet
+set
+set
+set
+set
+set
 set
 dial 1
-show light, then touch off and round again
+show meters again
+feet 1
+swipe down
+show back, in meters: the firmware's flag says feet, the choice made here wins

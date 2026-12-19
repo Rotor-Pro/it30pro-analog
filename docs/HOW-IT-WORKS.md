@@ -43,6 +43,9 @@ The guide number is the firmware's own: 15 at ISO 100 in metres. Power is thirds
 f/1. **One number, power + aperture, is the distance**; it is what the patch keeps while "the distance stays".
 Compensation acts like a change of film speed: +1 asks for twice the light.
 
+The sums are done in metres; feet are only shown. The stock firmware has a feet flag, but only a camera sets it, so the
+patch has its own setting. Until that is used, the stock flag counts. The patch never writes it.
+
 ## Where its memory is
 
 The firmware's RAM map ends exactly where its stack begins, about 3 KB below the end of the chip's RAM. In all six

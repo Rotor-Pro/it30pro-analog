@@ -244,7 +244,7 @@ class Booted(emulate.Flash):
     def own(self):
         mark, k0, k1, k2, k3, total, sel, page, line, _, _, play = struct.unpack('<I9BxhB', self.u.mem_read(self.h['OWN_RAM'], 17))
         return dict(film=k0 & 31, light=k0 >> 5 & 1, thirds=k0 >> 6 & 1, stop=k1 & 15, sliders=~k1 >> 6 & 1, touch=k1 >> 5 & 1,
-                    comp=(k2 + 1) // 2 if k2 & 1 else -(k2 // 2), sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
+                    comp=((k2 & 31) + 1) // 2 if k2 & 1 else -((k2 & 31) // 2), units=k2 >> 5, sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
 
 
 def stock_screens(b):
@@ -357,8 +357,17 @@ def check(model, out):
     ok('touch: the compensation slider dragged to minus', b.own()['comp'] < 0)
     b.tap(80, 115)
     ok('touch: a tap on Layout: the table', not b.own()['sliders'])
-    b.tap(160, 148)
+    b.tap(240, 148)
+    ok('touch: a tap on Units: feet', b.own()['units'] == 1)
+    b.settings(False); shot('the table, in feet'); b.settings(True)
+    b.tap(240, 148)
+    ok('once more: meters', b.own()['units'] == 2)
+    b.tap(80, 148)
     ok('touch: a tap on Touch turns it off', not b.own()['touch'])
+    while b.own()['line'] != 6:
+        b.set()
+    b.wheel(1)
+    ok("units with the wheel: feet, and the firmware's own flag is left alone", b.own()['units'] == 1 and b.peek(h['A_FEET']) == 0)
     kept = b.own()
     b.tap(80, 115)
     ok('and then nothing reacts to a tap', b.own() == kept)
@@ -420,7 +429,7 @@ def check(model, out):
     again = Booted(patched, h, b.page())
     again.start()
     a = again.own()
-    lost = {k: (kept[k], a[k]) for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'power', 'best') if a[k] != kept[k]}
+    lost = {k: (kept[k], a[k]) for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'units', 'power', 'best') if a[k] != kept[k]}
     ok('switched off and on: everything set is still set' + (' -- before, after: %s' % lost if lost else ''), not lost and a['best'] == 47)
     again.run(900)
     shots.append(('after a restart', again.frame.copy()))

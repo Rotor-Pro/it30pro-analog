@@ -104,7 +104,7 @@ static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6
 #define BAND_HOLD   RAM8(A_BAND_HOLD)          /* 1 = the firmware keeps the band off */
 #define GN_LOW      RAM8(A_GN_LOW)             /* 0 = guide number 15, else 11 */
 #define SCREEN_NO   RAM8(A_SCREEN_NO)          /* 0 = the main screen without wireless */
-#define FEET        RAM8(A_FEET)
+#define FEET        RAM8(A_FEET)               /* only a camera sets it: the stock menus have no line for it */
 #define WHEEL_IDLE  (RAM8(A_LOCKS) & 2)        /* just unlocked by the wheel: the clicks too many change nothing */
 
 #define MAIN_SCREEN OBJ(A_MAIN_SCREEN)
@@ -137,7 +137,7 @@ _Static_assert(sizeof(state) <= 0x40 && 0x40 + sizeof(game) <= 0x200, "our RAM")
 enum { MARK = 0x69543402 };
 enum { NO_GAME, OFFERED, PLAYING };
 enum { ON_POWER = 0, ON_AP_POWER = 1, ON_DISTANCE = 2, ON_AP_DISTANCE = 3 };   /* ..._POWER: the power stays */
-enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LINES };
+enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LINE_UNITS, LINES };
 
 /* What is kept. The firmware writes its settings to flash as a record of 80 bytes.
    Five of them, 41 to 45, hold one bit each, and its loader masks them with 1: so
@@ -148,7 +148,7 @@ enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LI
 enum { SPARE = 41 };
 enum { FILM = 0x1F, LIGHT_ON = 0x20, THIRDS_ON = 0x40 };       /* kept[0]: film speed, the firmware's code - 5 */
 enum { APERTURE = 0x0F, TOUCH_ON = 0x20, TABLE_ON = 0x40 };    /* kept[1]: the marked aperture in stops from f/1. 0x10 meant "Sliders" while Table was the layout it came with */
-enum { COMP = 0x1F };                                          /* kept[2]: compensation in thirds: 0, +1, -1, +2, -2 ... */
+enum { COMP = 0x1F, IN_FEET = 0x20, IN_METRES = 0x40 };        /* kept[2]: compensation in thirds: 0, +1, -1, +2, -2 ...; neither unit chosen: the firmware's */
 enum { BEST = 0x7F };                                          /* kept[3]: the best score in Bounce, in tens: 120 is all there is */
 enum { KEPT = 4 };
 #define save_soon FW(STOCK_SAVE_SOON, void, void)              /* the firmware's own "a setting changed" */
@@ -179,6 +179,7 @@ static void keep(int which, int mask, int bits)
 static int light(void) { return (OWN->kept[0] & LIGHT_ON) != 0; }
 static int sliders(void) { return (OWN->kept[1] & TABLE_ON) == 0; }
 static int touch(void) { return (OWN->kept[1] & TOUCH_ON) != 0; }
+static int feet(void) { int u = OWN->kept[2] & (IN_FEET | IN_METRES); return u ? u == IN_FEET : FEET != 0; }
 static int step(void)  { return OWN->kept[0] & THIRDS_ON ? 1 : 3; }   /* what one click of the wheel is, in thirds */
 static int whole(int thirds)                   /* on a whole stop, if that is the step */
 {
@@ -331,7 +332,7 @@ static const struct { u8 x, y; u16 w; const char *name; } LINE_AT[LINES] = {
     { S_LEFT, 32, S_HALF, "ISO" },    { S_RIGHT, 32, S_HALF, "Steps" },
     { S_LEFT, 66, S_FULL, "Comp." },
     { S_LEFT, 100, S_HALF, "Layout" }, { S_RIGHT, 100, S_HALF, "Screen" },
-    { S_LEFT, 134, S_FULL, "Touch" } };
+    { S_LEFT, 134, S_HALF, "Touch" },  { S_RIGHT, 134, S_HALF, "Units" } };
 
 static void c_swipe(void *event);
 static void c_touch(void *event);
@@ -431,7 +432,7 @@ static int centimetres(int h)
 static int show_distance(obj *label, int sum)
 {
     int cm = centimetres(level() - 4 * sum);
-    int tenths = FEET ? (cm * 328 + 500) / 1000 : (cm + 5) / 10;
+    int tenths = feet() ? (cm * 328 + 500) / 1000 : (cm + 5) / 10;
     if (tenths < 100) {
         lv_label_set_text_fmt(label, "%d.%d", tenths / 10, tenths % 10);
         return 5;
@@ -479,8 +480,8 @@ static void numbers(obj **w, const boxes *b, int p, int cur, int sum)
         place(w[W_BOX_P + i], b->x[i], b->y[i], b->w[i], b->h);
     group(w[W_P_PRE], PRE_1_W, w[W_P_NUM], show_name(w[W_P_NUM], POWER_NAME[p]), 0, 0, b->x[0], b->w[0], b->y[0] + b->text_y);
     group(w[W_F_PRE], PRE_F_W, w[W_F_NUM], show_name(w[W_F_NUM], STOP_NAME[cur]), 0, 0, b->x[1], b->w[1], b->y[1] + b->text_y);
-    lv_label_set_text(w[W_D_UNIT], FEET ? "ft" : "m");
-    group(0, 0, w[W_D_NUM], show_distance(w[W_D_NUM], sum), w[W_D_UNIT], FEET ? UNIT_FT_W : UNIT_M_W,
+    lv_label_set_text(w[W_D_UNIT], feet() ? "ft" : "m");
+    group(0, 0, w[W_D_NUM], show_distance(w[W_D_NUM], sum), w[W_D_UNIT], feet() ? UNIT_FT_W : UNIT_M_W,
           b->x[2], b->w[2], b->y[2] + b->text_y);
 }
 
@@ -503,7 +504,7 @@ static void colour3(obj **w, u32 power, u32 aperture, u32 distance)
 static void draw_table(obj **w, const look *c, int p, int cur, int sum)
 {
     static const boxes line = { { BOX_P_X, BOX_F_X, BOX_D_X }, { BOX_P_W, BOX_F_W, BOX_D_W }, { LINE_Y, LINE_Y, LINE_Y }, LINE_H, 6 };
-    int s = OWN->sel, md = s >= ON_DISTANCE, on_f = s & 1, at = md ? 3 : 1, i;
+    int s = OWN->sel, md = s >= ON_DISTANCE, on_f = s & 1, at = md ? 3 : 1, small = 0, i;
     obj *o;
 
     numbers(w, &line, p, cur, sum);
@@ -521,7 +522,7 @@ static void draw_table(obj **w, const look *c, int p, int cur, int sum)
     show(w[W_X1], 0);
     tint(w[W_LBL_F], c->quiet);
     tint(w[W_LBL_V], c->quiet);
-    lv_label_set_text(w[W_LBL_V], md ? "1/" : FEET ? "ft" : "m");
+    lv_label_set_text(w[W_LBL_V], md ? "1/" : feet() ? "ft" : "m");
     lv_obj_align(w[W_LBL_V], TOP_LEFT, md ? 10 : 12, ROW_V + LABEL_Y);
     /* a row's marked cell is 1 px in at the sides and taller than the row on the
        side of the other row, where the row cuts it off: only its outer corners
@@ -557,13 +558,16 @@ static void draw_table(obj **w, const look *c, int p, int cur, int sum)
             continue;
         }
         lv_label_set_text(f, STOP_NAME[st]);
-        if (!md)
-            show_distance(v, p + 3 * st);
+        if (!md) {                             /* three digits and more run into each other: then the row is in small ones */
+            if (show_distance(v, p + 3 * st) >= 6)
+                small = 1;                     /* the first column is the farthest, so this is known in time */
+        }
         else if (sum - 3 * st < 0 || sum - 3 * st > POWER_MAX)
             dash = 1;                          /* more, or less, than the flash has */
         else
             lv_label_set_text(v, POWER_NAME[sum - 3 * st]);
-        typeface(v, dash ? TEXT_20 : OWN_FONT);    /* our digits have no dash */
+        typeface(v, dash || small ? TEXT_20 : OWN_FONT);   /* our digits have no dash */
+        lv_obj_align(v, TOP_MID, centre, ROW_V + CELL_Y + small);
         if (dash)
             lv_label_set_text(v, "-");
     }
@@ -664,6 +668,7 @@ static void draw_settings(obj **w, const look *c, int iso)
         case LINE_LAYOUT: lv_label_set_text(value, sliders() ? "Sliders" : "Table"); break;
         case LINE_SCREEN: lv_label_set_text(value, light() ? "Light" : "Dark"); break;
         case LINE_TOUCH:  lv_label_set_text(value, touch() ? "On" : "Off"); break;
+        case LINE_UNITS:  lv_label_set_text(value, feet() ? "Feet" : "Meters"); break;
         case LINE_COMP:
             if (k)
                 lv_label_set_text_fmt(value, "%s%d.%d", k < 0 ? "-" : "+", part / 3, part % 3 * 10 / 3);
@@ -850,6 +855,7 @@ static void change(int line, int dir)          /* one click on a line of the set
     case LINE_SCREEN: keep(0, LIGHT_ON, ~OWN->kept[0] & LIGHT_ON); break;
     case LINE_LAYOUT: keep(1, TABLE_ON, ~OWN->kept[1] & TABLE_ON); break;
     case LINE_TOUCH:  keep(1, TOUCH_ON, ~OWN->kept[1] & TOUCH_ON); break;
+    case LINE_UNITS:  keep(2, IN_FEET | IN_METRES, feet() ? IN_METRES : IN_FEET); break;
     }
 }
 

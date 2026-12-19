@@ -39,8 +39,9 @@ Godox's own code, so it should be what it was. Point 3 below is how to make sure
    with a plain sync cable, will do.
 4. Swipe up: settings. Swipe down: back. On the main page, swipe down: Godox's panel.
 5. Touch on: drag a strip, tap a neighbour. Touch off: taps do nothing.
-6. Switch off and on: your settings and Godox's are still there.
-7. TTL and Multi look and work as before.
+6. Units: Feet. The distance is in ft, on both layouts.
+7. Switch off and on: your settings and Godox's are still there.
+8. TTL and Multi look and work as before.
 8. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
 9. Wireless, both as master and as receiver.
 10. MENU opens and closes Godox's panel, as before.
