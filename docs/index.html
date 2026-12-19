@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install — it30pro-analog</title>
-<meta name="description" content="Puts a screen for film cameras on the Godox iT30 Pro flash: power, aperture and distance in M. Unofficial.">
+<meta name="description" content="Puts a screen for film cameras on the Godox iT30 Pro and iT32 flashes: power, aperture and distance in M. Unofficial.">
 <style>
   :root{
     --page:#eceef1; --sheet:#ffffff; --ink:#0f1215; --soft:#59606a; --rule:#d6dae0; --wash:#f4f5f7;
@@ -44,6 +44,8 @@
   .change{background:none;border:0;padding:0;margin-left:8px;font:inherit;font-size:14px;color:var(--act-text);text-decoration:underline;cursor:pointer}
 
   .models{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+  .family{font-size:15px;font-weight:600;margin:16px 0 6px}
+  .family span{font-weight:400;color:var(--soft);font-size:14px;margin-left:6px}
   .model{font:inherit;text-align:left;background:var(--sheet);border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.25}
   .model b{display:block;font-size:17px;font-weight:600}
   .model span{font-size:13.5px;color:var(--soft)}
@@ -83,6 +85,7 @@
   .flash{position:sticky;top:28px}
   .back{background:#15171a;border-radius:46px;padding:20px 20px 16px}
   .glass{width:480px;height:258px;border-radius:33px;background:#000 url(img/overview.png?v=95ccf280) no-repeat;background-size:1023px 579px;background-position:-21px -21px}
+  .glass.it32{background-image:url(img/overview-it32.png?v=e63dfdf3)}
   .tabs{display:flex;gap:6px;justify-content:center;margin-top:14px}
   .tab{font:500 13.5px/1 var(--sans);color:#9aa1aa;background:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
   .tab[aria-selected=true]{background:#2a2e33;color:#fff}
@@ -122,7 +125,7 @@
   <div class="top"><span class="mark">it30pro-analog</span><span>Unofficial. Not made by Godox. <a id="source" hidden>Source and how it works</a></span></div>
 
   <div class="lead">
-    <h1>Put the film-camera screen on your iT30 Pro.</h1>
+    <h1>Put the film-camera screen on your iT30 Pro or iT32.</h1>
     <p>Six steps, a few minutes. You need <b>the flash</b>, <b>a USB cable that carries data</b>, and <b>Godox's own firmware file</b>, which
     this page changes on your computer. Nothing is uploaded.</p>
   </div>
@@ -136,8 +139,11 @@
         <div><h2>Which flash do you have?</h2>
           <div class="result" id="r-model"></div>
           <div class="body">
-            <p class="small">The letter after "iT30Pro" names the camera system it was sold for. Each has its own firmware. Choosing yours starts the download of that firmware from Godox.</p>
+            <p class="small">Choosing yours starts the download of its firmware from Godox.</p>
+            <h3 class="family">iT30 Pro <span>the letter after "iT30Pro" names the camera system</span></h3>
             <div class="models" id="models"></div>
+            <h3 class="family">iT32 <span>one firmware for every camera system</span></h3>
+            <div class="models" id="models-it32"></div>
           </div>
         </div>
       </li>
@@ -196,7 +202,7 @@
       </div>
       <p class="cap" id="cap"></p>
       <ul class="what">
-        <li><b>Only in M, with nothing on the shoe that talks to the flash.</b> That is a film camera, or the flash in your hand.</li>
+        <li id="when"><b>Only in M, with nothing on the shoe that talks to the flash.</b> That is a film camera, or the flash in your hand.</li>
         <li><b>On a camera it can do TTL with, the flash shows Godox's own screen</b> and works as it always did. So do TTL and Multi.</li>
         <li><b>It is a layer on top of Godox's firmware.</b> Installing Godox's file again removes it.</li>
       </ul>
@@ -205,14 +211,14 @@
 
   <div class="foot">
     <div><h3>Going back</h3><p>Do the same steps and tick "I want Godox's own screen back" in step 3. Keep the file you downloaded.</p></div>
-    <div><h3>At your own risk</h3><p>This changes the flash's firmware and may void its warranty. It was made on the Fujifilm version, on and off a camera. Owners have reported the Nikon and Leica versions working; the other three have been tested in an emulator only.</p></div>
+    <div><h3>At your own risk</h3><p>This changes the flash's firmware and may void its warranty. It was made on the Fujifilm iT30 Pro and tried on an iT32 with the Sony X5, on and off a camera. Owners have reported the Nikon and Leica iT30 Pro working; the other three and the iT32R have been tested in an emulator only. The iT32R's distances are unproven: Godox's firmware gives it the iT32's figures.</p></div>
   </div>
 </div>
 
-<script src="installer/patches.js?v=7023b91c"></script>
-<script src="installer/patch.js?v=50d0b0df"></script>
-<script src="installer/send.js?v=eb5d0ec8"></script>
-<script src="installer/page.js?v=8748536f"></script>
+<script src="installer/patches.js?v=0715f5c4"></script>
+<script src="installer/patch.js?v=1105ae9e"></script>
+<script src="installer/send.js?v=de3d9264"></script>
+<script src="installer/page.js?v=b545d978"></script>
 
 </body>
 </html>

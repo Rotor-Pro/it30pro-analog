@@ -409,7 +409,16 @@ static int mix(int colour, int a)              /* a fifteenths of it, on black *
 }
 
 /* Godox's own letters: an LVGL font, 4 bits a pixel. Returns the width; c = 0 only measures. */
-typedef struct { const u8 *bits; const u32 *glyph; const u8 *maps; u32 kern; u16 kern_scale, info; } font_dsc;
+#if FONT_GLYPH == 16                           /* LVGL built for large fonts: the iT32 */
+typedef struct { u32 at, advance; u16 w, h; short x, y; } glyph;
+#define FIRST_BIT(g) (g)->at
+#define ADVANCE(g)   (g)->advance
+#else
+typedef struct { u32 at_advance; u8 w, h; signed char x, y; } glyph;
+#define FIRST_BIT(g) ((g)->at_advance & 0xFFFFF)
+#define ADVANCE(g)   ((g)->at_advance >> 20)
+#endif
+typedef struct { const u8 *bits; const glyph *glyphs; const u8 *maps; u32 kern; u16 kern_scale, info; } font_dsc;
 static int glyph_of(const font_dsc *f, u32 code)
 {
     int i, k, n = f->info & 0x1FF;
@@ -435,14 +444,13 @@ static int text(const canvas *c, const void *font, const char *s, int x, int y, 
     const font_dsc *f = *(const font_dsc *const *)((const u8 *)font + 16);
     int line = *(const short *)((const u8 *)font + 8), base = *(const short *)((const u8 *)font + 10), x0 = x;
     for (; *s; s++) {
-        int g = glyph_of(f, (u8)*s), i, j;
-        u32 a, b;
-        if (!g)
+        int id = glyph_of(f, (u8)*s), i, j;
+        const glyph *g = f->glyphs + id;
+        if (!id)
             continue;
-        a = f->glyph[2 * g], b = f->glyph[2 * g + 1];
         if (c) {
-            int w = b & 255, h = b >> 8 & 255, gx = x + (signed char)(b >> 16), gy = y + line - base - h - (signed char)(b >> 24);
-            const u8 *bits = f->bits + (a & 0xFFFFF);
+            int w = g->w, h = g->h, gx = x + g->x, gy = y + line - base - h - g->y;
+            const u8 *bits = f->bits + FIRST_BIT(g);
             if (gx <= c->x1 && gx + w > c->x0 && gy <= c->y1 && gy + h > c->y0)
                 for (j = 0; j < h; j++)
                     for (i = 0; i < w; i++) {
@@ -451,7 +459,7 @@ static int text(const canvas *c, const void *font, const char *s, int x, int y, 
                             box(c, gx + i, gy + j, 1, 1, mix(colour, v));
                     }
         }
-        x += (int)((a >> 20) + 8) >> 4;
+        x += (int)(ADVANCE(g) + 8) >> 4;
     }
     return x - x0;
 }

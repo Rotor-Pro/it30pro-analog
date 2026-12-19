@@ -2,7 +2,7 @@
 // Needs patches.js (made by tools/mkweb.py). Nothing here talks to the network or to the flash.
 'use strict';
 
-const FW = { BASE: 0x0800C000, FREE_END: 0xA0000, PAYLOAD: 0xA8000, MAGIC: [0xAA, 0x55, 0x66, 0x99, 0x77, 0x88, 0x22, 0x33] };
+const FW = { BASE: 0x0800C000, FREE_END: 0xA0000, MAGIC: [0xAA, 0x55, 0x66, 0x99, 0x77, 0x88, 0x22, 0x33] };
 
 // ---- MD5 (the trailer of a Godox firmware file carries one, and the updater checks it)
 
@@ -103,7 +103,8 @@ function resize(cell, w, h, ow, oh) {
   return rows.map(([lo, ks]) => Array.from({ length: ow }, (_, x) => clip(ks.reduce((s, k, i) => s + wide[lo + i][x] * k, HALF))));
 }
 
-function makeFont(d, src, at, size) {
+/** rec: the bytes to a glyph's record, 8, or 16 where LVGL was built for large fonts (the iT32s). */
+function makeFont(d, src, at, size, rec) {
   const [NUM, DEN, LINE, BASELINE] = FONT.SIZES[size];
   const dv = new DataView(d.buffer, d.byteOffset, d.byteLength), off = a => a - FW.BASE;
   const font = d.slice(off(src), off(src) + 28);
@@ -116,14 +117,16 @@ function makeFont(d, src, at, size) {
   const ulistAt = dv.getUint32(off(cmapAt) + 8, true), ulist = d.slice(off(ulistAt), off(ulistAt) + 2 * dv.getUint16(off(cmapAt) + 16, true));
 
   const ow = Math.floor(FONT.CW * NUM / DEN), oh = Math.floor(FONT.CH * NUM / DEN);
-  const bitmap = [], gdsc = new DataView(new ArrayBuffer(8 * (FONT.GLYPHS + 1)));
+  const bitmap = [], gdsc = new DataView(new ArrayBuffer(rec * (FONT.GLYPHS + 1)));
   for (let g = 0; g < FONT.GLYPHS; g++) {
-    const w0 = dv.getUint32(off(gdscAt) + 8 * g, true), w1 = dv.getUint32(off(gdscAt) + 8 * g + 4, true);
-    const bw = w1 & 255, bh = (w1 >> 8) & 255, ox = (w1 << 8) >> 24, oy = w1 >> 24;
-    const adv = Math.trunc(((w0 >>> 20) & 0xFFF) * NUM / DEN + 0.5);
+    const r = off(gdscAt) + rec * g, w0 = dv.getUint32(r, true), large = rec === 16;
+    const first = large ? w0 : w0 & 0xFFFFF, wide = large ? dv.getUint32(r + 4, true) : w0 >>> 20;
+    const bw = large ? dv.getUint16(r + 8, true) : d[r + 4], bh = large ? dv.getUint16(r + 10, true) : d[r + 5];
+    const ox = large ? dv.getInt16(r + 12, true) : dv.getInt8(r + 6), oy = large ? dv.getInt16(r + 14, true) : dv.getInt8(r + 7);
+    const adv = Math.trunc(wide * NUM / DEN + 0.5);
     let nw = 0, nh = 0, nox = 0, noy = 0, px = [];
     if (bw) {
-      const raw = off(bitmapAt) + (w0 & 0xFFFFF), cell = Array.from({ length: FONT.CH }, () => new Array(FONT.CW).fill(0));
+      const raw = off(bitmapAt) + first, cell = Array.from({ length: FONT.CH }, () => new Array(FONT.CW).fill(0));
       const gx = FONT.X0 + ox, gy = FONT.TOP + lineH - base - oy - bh;
       for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
         const i = y * bw + x, v = (d[raw + (i >> 1)] >> (i & 1 ? 0 : 4)) & 15;
@@ -139,8 +142,14 @@ function makeFont(d, src, at, size) {
       noy = Math.floor((FONT.TOP + lineH) * NUM / DEN) - BASELINE - bottom;
       for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) px.push(q[y][x]);
     }
-    gdsc.setUint32(8 * g, (bitmap.length | (adv << 20)) >>> 0, true);
-    gdsc.setUint32(8 * g + 4, (nw | (nh << 8) | ((nox & 255) << 16) | ((noy & 255) << 24)) >>> 0, true);
+    if (large) {
+      gdsc.setUint32(16 * g, bitmap.length, true); gdsc.setUint32(16 * g + 4, adv, true);
+      gdsc.setUint16(16 * g + 8, nw, true); gdsc.setUint16(16 * g + 10, nh, true);
+      gdsc.setInt16(16 * g + 12, nox, true); gdsc.setInt16(16 * g + 14, noy, true);
+    } else {
+      gdsc.setUint32(8 * g, (bitmap.length | (adv << 20)) >>> 0, true);
+      gdsc.setUint8(8 * g + 4, nw); gdsc.setUint8(8 * g + 5, nh); gdsc.setInt8(8 * g + 6, nox); gdsc.setInt8(8 * g + 7, noy);
+    }
     if (px.length & 1) px.push(0);
     for (let i = 0; i < px.length; i += 2) bitmap.push((px[i] << 4) | px[i + 1]);
   }
@@ -172,12 +181,12 @@ function applyPatch(stock, letter) {
   if (hex(md5(stock)) !== m.stock) throw new Error('not the stock file of ' + m.name);
   const out = stock.slice();
   const put = (at, bytes) => out.set(bytes, at);
-  const f24 = makeFont(stock, m.font42, m.at24, 24), f32 = makeFont(stock, m.font42, m.at32, 32);
+  const f24 = makeFont(stock, m.font42, m.at24, 24, m.glyph), f32 = makeFont(stock, m.font42, m.at32, 32, m.glyph);
   if (((m.at24 + f24.length + 15) & ~15) !== m.at32) throw new Error('the digits came out at another size than the patch expects');
   put(m.at24 - FW.BASE, f24);
   put(m.at32 - FW.BASE, f32);
   for (const [at, b64] of m.writes) put(at, Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
-  out.set(md5(out.subarray(0, FW.PAYLOAD)), FW.PAYLOAD);
+  out.set(md5(out.subarray(0, m.payload)), m.payload);          // the trailer starts with the MD5 of everything before it
   if (hex(md5(out)) !== m.patched) throw new Error('the result is not the tested build; nothing was made');
   return out;
 }

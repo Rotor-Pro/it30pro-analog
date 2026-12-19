@@ -48,7 +48,7 @@ patch has its own setting. Until that is used, the stock flag counts. The patch 
 
 ## Where its memory is
 
-The firmware's RAM map ends exactly where its stack begins, about 3 KB below the end of the chip's RAM. In all six
+The firmware's RAM map ends exactly where its stack begins, 1 to 3 KB below the end of the chip's RAM. In all eight
 images nothing refers to that gap but one word at `0x2001FFF0`. The patch's state, about 120 bytes, is at `0x2001FC00`.
 Nobody clears them at start-up, so they are believed only when they carry the patch's mark.
 

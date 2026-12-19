@@ -47,11 +47,9 @@ def stock_font(d, at):
                         g = gid0 + (k if kind == 3 else u(glist + 2 * k, '<H')[0])
                 break
         if g:
-            w0, w1 = u(gdsc + 8 * g, '<II')
-            w, h = w1 & 0xFF, (w1 >> 8) & 0xFF
-            ox, oy = struct.unpack('bb', bytes([(w1 >> 16) & 0xFF, w1 >> 24]))
-            raw = d[bitmap - BASE + (w0 & 0xFFFFF):]
-            out[ch] = (w0 >> 20, w, h, ox, oy, [(raw[i // 2] >> (0 if i & 1 else 4)) & 15 for i in range(w * h)])
+            at_bit, adv, w, h, ox, oy = mkfont.glyph_record(d[gdsc - BASE + mkfont.GLYPH_SIZE * g:])
+            raw = d[bitmap - BASE + at_bit:]
+            out[ch] = (adv, w, h, ox, oy, [(raw[i // 2] >> (0 if i & 1 else 4)) & 15 for i in range(w * h)])
     return line, base, out
 
 
@@ -137,7 +135,7 @@ def shots(model, script, version=1):
     """[(title, 320 x 172 picture)] for a script, and what the harness printed."""
     h = header(model)
     d = open(os.path.join(HERE, 'firmware', model + '.bin'), 'rb').read()
-    mkfont.SRC_FONT = h['FONT_42']
+    mkfont.SRC_FONT, mkfont.GLYPH_SIZE = h['FONT_42'], h['FONT_GLYPH']
     with tempfile.TemporaryDirectory() as td:
         exe = os.path.join(td, 'host')
         subprocess.run([os.environ.get('CC', 'clang'), '-g', '-Wall', '-DHOST_TEST', '-include', os.path.join(HERE, 'models', model + '.h'),

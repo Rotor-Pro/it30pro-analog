@@ -1,7 +1,7 @@
 # What is in the firmware
 
-Addresses here are for the Fujifilm image, V1.02, unless a table says otherwise. The same things in the other five
-images are in [`models/`](../models).
+Addresses here are for the Fujifilm iT30 Pro image, V1.02, unless a table says otherwise. The same things in the other
+images are in [`models/`](../models). What is different on the iT32 and the iT32R is [at the end](#the-it32-and-the-it32r).
 
 ## The file
 
@@ -102,3 +102,26 @@ through LVGL's encoder input (`0x0802C7AC`). Missing that cost two builds.
 
 The packer fills 79 bytes, and byte 79 is free, on every model but Sony, which uses all 80. Bytes 41 to 45 are
 five one-bit flags that the loader masks with 1 on every model. That is where the patch keeps its own settings.
+
+## The iT32 and the iT32R
+
+Their firmware comes from the same source as the iT30 Pro's, further along: the same chip, start address, display, fonts,
+main screen and settings record. 54 % of the Fuji image's instructions line up with the iT32's, and 91 % of the iT32's with
+the iT32R's. `tools/mkmodels.py` carries most addresses over; the few it cannot are listed there (`FIXED`) and were read by
+hand.
+
+| | iT30 Pro | iT32 V1.18 | iT32R V1.02 |
+|---|---|---|---|
+| File before the trailer | `0xA8000` | `0xE1000` | `0xE1000` |
+| From `0xA0000` on | the hot-shoe MCU's firmware | eight small firmwares, probably for the X5 feet | the same |
+| Free behind the application | from `0x0809B888` (F) | from `0x0809C274` | from `0x0809BEE4` |
+| Model mark at `0x08008000`, not in the file | not needed | `0x551A01xx` | `0x551A09xx` |
+| A glyph's record in the fonts | 8 bytes | 16 bytes | 16 bytes |
+| Guide number, with the wide panel | 15, 11 | 15.4, 9.1 | the same numbers as the iT32 |
+| Dial, SET, MENU | H0 H1, C14, C12 | C7 C9, C12, A9 | C15 H0, C14, C1 |
+| Key held for update mode | MENU | SET | SET |
+
+Without its model mark the iT32's firmware restarts for ever, and so does the iT32R's. A file for the wrong one of the two
+therefore does not start; the right one, installed the same way, does.
+
+The iT32's data sheet gives a guide number of 18. The table in its firmware, which Godox's own distance strip uses, says 15.4.

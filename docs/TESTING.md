@@ -8,7 +8,11 @@ What has been seen on a real flash, and what has not:
 | iT30Pro N, L | reported working by their owners | yes |
 | iT30Pro C, S, O | **never** | yes |
 | iT30Pro F on a Fujifilm digital camera | yes: Godox's own screen comes back | the screen and dial only, with the camera flag set by hand |
-| the other five on a digital camera | **no report yet** | the same |
+| the other five iT30 Pro on a digital camera | **no report yet** | the same |
+| iT32 with the Sony X5 | yes: in M, the wide panel, settings after power-off, the foot off and on again | yes |
+| iT32 on a Sony digital camera | yes: Godox's own screens come back, in M too | the same |
+| iT32 with another X5 foot | **no report yet** | each kind of foot, set by hand |
+| iT32R | **never** | yes |
 
 If you try one of the untested ones, please report what you find, with the model and firmware version.
 
@@ -16,11 +20,11 @@ The installer:
 
 | | |
 |---|---|
-| The page's patcher | makes all six images byte for byte as `tools/build.py` does (`test/installer.html`) |
-| The page's sender | its packets are the ones `tools/flash.py` sends, checked for all six images against a simulated flash |
-| `tools/patch.py` | makes all six images byte for byte as `tools/build.py` does, from Godox's archive or the `.bin` in it |
+| The page's patcher | makes all eight images byte for byte as `tools/build.py` does (`test/installer.html`) |
+| The page's sender | its packets are the ones `tools/flash.py` sends, checked for all eight images against a simulated flash |
+| `tools/patch.py` | makes all eight images byte for byte as `tools/build.py` does, from Godox's archive or the `.bin` in it |
 | `tools/flash.py` | has written an iT30Pro F, which worked afterwards |
-| The page itself, from a browser to a real flash | Chrome on macOS has written an iT30Pro F, which worked afterwards. An owner has written an iT30Pro L with it: the page did not know that flash's answers and warned, and the flash worked |
+| The page itself, from a browser to a real flash | Chrome on macOS has written an iT30Pro F and an iT32, which both worked afterwards. An owner has written an iT30Pro L with it: the page did not know that flash's answers and warned, and the flash worked |
 | An interrupted transfer | **never tried** |
 | The download that starts when you choose your flash | works in Chrome on macOS |
 | Windows | **not yet tried**; Chrome and Edge need no driver for this kind of device |
@@ -29,7 +33,9 @@ The installer:
 ## The light
 
 On the iT30Pro F the power levels can be heard and seen to step as they did before the patch. Nobody has put a flash
-meter in front of it yet. The patch sets the power with the same number the stock screen sets, and the light is made by
+meter in front of it yet. On the iT32 the distances were tried with a digital camera: they are right with the figures in
+Godox's firmware (guide number 15.4), not with the 18 of the data sheet. The iT32R has the iT32's figures in its firmware,
+although its head is another one; nobody has checked them. The patch sets the power with the same number the stock screen sets, and the light is made by
 Godox's own code, so it should be what it was. Point 3 below is how to make sure.
 
 ## A short check after flashing
@@ -43,9 +49,9 @@ Godox's own code, so it should be what it was. Point 3 below is how to make sure
 6. Units: Feet. The distance is in ft, on both layouts.
 7. Switch off and on: your settings and Godox's are still there.
 8. TTL and Multi look and work as before.
-8. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
-9. Wireless, both as master and as receiver.
-10. MENU opens and closes Godox's panel, as before.
+9. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
+10. Wireless, both as master and as receiver.
+11. MENU opens and closes Godox's panel, as before.
 
-If the flash does not start: hold MENU while you plug it in, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
+If the flash does not start: hold MENU (iT30 Pro) or SET (iT32, iT32R) while you plug it in, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
 is not part of the update file, and the patch does not touch it.

@@ -13,22 +13,23 @@ frames 00 and 02, then per 1024-byte block a header frame (cmd 08: block number,
 16 raw reports. Nothing else is sent: no address, no erase, no "finish". The trailer of the file (MD5,
 name) never goes to the flash; it is checked here.
 
-On top of what G3 checks, this refuses a file that is not 0xA8000 bytes of payload starting with a
+On top of what G3 checks, this refuses a file that is not 0xA8000 or 0xE1000 bytes of payload starting with a
 Cortex-M vector table for 0x0800C000, and it keeps every answer of the flash in a log, where G3 looks
 at none of them.
 
 Needs the "hidapi" Python package for --send (pip install hidapi). Put the flash into update mode first:
-switch it off and hold MENU while plugging it in. On Linux, tools/70-godox-update.rules must be in
+switch it off and hold MENU (iT30 Pro) or SET (iT32, iT32R) while plugging it in. On Linux, tools/70-godox-update.rules must be in
 place first (README, "Linux").
 """
 import hashlib
+import re
 import struct
 import sys
 import time
 
 VID, PID = 0x0483, 0x572B
 MAGIC = bytes.fromhex('AA55669977882233')
-PAYLOAD = 0xA8000                      # iT30 Pro: main image + hot-shoe image, 672 blocks
+PAYLOADS = {0xA8000: 'iT30 Pro', 0xE1000: 'iT32 or iT32R'}    # main image + hot-shoe images: 672 or 900 blocks
 BLOCK = 1024
 LOAD = 0x0800C000
 GOOD = {0x00: 0x01, 0x02: 0x03, 0x08: 0x05}   # the answers a transfer that worked has shown; nobody has seen a refusal
@@ -70,10 +71,10 @@ def read_file(path):
     payload, md5, name = raw[:cut], raw[cut:cut + 16], raw[cut + 16:cut + 16 + n].split(b'\0')[0].decode()
     if hashlib.md5(payload).digest() != md5:
         raise Stop('the checksum in the file does not match its contents')
-    if len(payload) != PAYLOAD:
-        raise Stop('payload is %#x bytes, an iT30 Pro image has %#x' % (len(payload), PAYLOAD))
+    if len(payload) not in PAYLOADS:
+        raise Stop('payload is %#x bytes; %s' % (len(payload), ', '.join('an %s image has %#x' % (v, k) for k, v in PAYLOADS.items())))
     sp, reset = struct.unpack('<II', payload[:8])
-    if not (0x20000000 < sp <= 0x20020000 and reset & 1 and LOAD < reset < LOAD + PAYLOAD):
+    if not (0x20000000 < sp <= 0x20020000 and reset & 1 and LOAD < reset < LOAD + len(payload)):
         raise Stop('the image does not start like firmware for %#x (stack %#x, start %#x)' % (LOAD, sp, reset))
     return payload, name
 
@@ -89,6 +90,12 @@ def packets(payload):
         out.append(('head', frame(0x08, struct.pack('>II', n, sum(blk)) + stale)))
         out += [('data', blk[i:i + 64]) for i in range(0, BLOCK, 64)]
     return out
+
+
+def fits(name, ident):
+    """Whether a file of this name is for the flash that calls itself ident: the whole name, "iT32" is not "iT32R".
+    One file may name several flashes in a row: iT30ProSiT30SV480S_V1.07.bin."""
+    return re.search(re.escape(ident) + r'(?=_|iT|V\d)', name) is not None
 
 
 def identify(dev, log):
@@ -140,7 +147,7 @@ def send(payload, name, logpath):
         ident = identify(dev, log)
         if not ident:
             raise Stop('the flash does not say which model it is')
-        if ident not in name:
+        if not fits(name, ident):
             raise Stop('the flash is an %s, the file is for %s' % (ident, name))
         print('flash: %s   file: %s' % (ident, name))
         while dev.read(64, 20):

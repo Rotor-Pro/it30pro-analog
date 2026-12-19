@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make docs/installer/patches.js: what the installer page adds to each stock image.
 
-  python3 tools/mkweb.py            # write it (needs the six stock images in firmware/ and the build tools)
+  python3 tools/mkweb.py            # write it (needs the stock images in firmware/ and the build tools)
   python3 tools/mkweb.py --check    # say whether the file in the repository is what the source builds
 
 The page cannot compile, so it gets the compiled patch: for every model our own code, the calls, the jump
@@ -18,8 +18,9 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import build, mkfont
 
 OUT = os.path.join(HERE, 'docs', 'installer', 'patches.js')
-SYSTEMS = {'C': 'Canon', 'N': 'Nikon', 'S': 'Sony', 'F': 'Fujifilm', 'O': 'Olympus / Panasonic', 'L': 'Leica'}
-ZIPS = {'L': 'Godox_iT30proL_%s.zip'}          # the others: Godox_Firmware_iT30Pro?_V?.??.zip
+SYSTEMS = {'C': 'Canon', 'N': 'Nikon', 'S': 'Sony', 'F': 'Fujifilm', 'O': 'Olympus / Panasonic', 'L': 'Leica',
+           'iT32': 'with any X5 foot', 'iT32R': 'round head, untested'}
+ZIPS = {'L': 'Godox_iT30proL_%s.zip', 'iT32': 'Godox_iT32_%s.zip', 'iT32R': 'Godox_Firmware_iT32R_%s.zip'}   # the others: Godox_Firmware_iT30Pro?_V?.??.zip
 STOP, ISO_THIRDS = 6, 6                        # f/8 and ISO 400, what tools/build.py builds without options
 
 
@@ -28,17 +29,18 @@ def make():
     for name in sorted(m[:-2] for m in os.listdir(os.path.join(HERE, 'models')) if m.endswith('.h')):
         h, stock_md5 = build.header(name)
         image, touched, _ = build.patch(name, STOP, ISO_THIRDS, True)
-        letter, version = name[7], name.split('_')[1]
+        flash, version = name.split('_')
+        letter = flash[7:] if flash.startswith('iT30Pro') else flash
         fonts = [a for what, a, b in touched if what.endswith('digits')]
         models[letter] = {
             'name': name, 'system': SYSTEMS[letter], 'version': version,
             'zip': ZIPS.get(letter, 'Godox_Firmware_iT30Pro' + letter + '_%s.zip') % version,
-            'size': len(image), 'stock': stock_md5, 'patched': hashlib.md5(image).hexdigest(),
+            'size': len(image), 'payload': h['PAYLOAD_END'], 'glyph': h['FONT_GLYPH'], 'stock': stock_md5, 'patched': hashlib.md5(image).hexdigest(),
             'font42': h['FONT_42'], 'at24': build.BASE + fonts[0], 'at32': build.BASE + fonts[1],
             'writes': [[a, base64.b64encode(image[a:b]).decode()] for what, a, b in touched
                        if not what.endswith('digits') and what != 'trailer MD5'],
         }
-    order = {k: models[k] for k in 'CNSFOL' if k in models}
+    order = {k: models[k] for k in [*'CNSFOL', 'iT32', 'iT32R'] if k in models}
     weights = {}
     for num, den, _, _ in mkfont.SIZES.values():
         for size in (mkfont.CW, mkfont.CH):

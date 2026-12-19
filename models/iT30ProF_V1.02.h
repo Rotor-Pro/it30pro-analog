@@ -45,7 +45,7 @@
 #define A_FLASH_MODE                 0x20000532  /* bits 0-1: 0 TTL, 1 M, 2 Multi */
 #define A_POWER                      0x2000053E  /* tenths of a stop under full */
 #define A_BAND_HOLD                  0x200005B2  /* 1 = the band is kept off */
-#define A_GN_LOW                     0x200005B3  /* 0 = guide number 15, else 11 */
+#define A_GN_LOW                     0x200005B3  /* 1 = the wide panel is out: the lower guide number */
 #define A_SCREEN_NO                  0x2000060F  /* 0 = the main screen without wireless */
 #define A_FEET                       0x20000ED5
 #define A_SET_KEY                    0x20000A00  /* SET as last read */
@@ -74,3 +74,18 @@
 #define SITE_READ_PTR                0x08040FC4
 #define IMAGE_END                    0x0809B888
 #define OWN_RAM                      0x2001FC00
+
+/* what is not the same on all: the file, the guide number (24 x log2), the pins (port and bit), the unlock
+   screen, the bytes to a glyph in LVGL's fonts, the model mark in front of the application (the iT32s restart on a wrong one) */
+#define PAYLOAD_END                  0x000A8000
+#define GN_OPEN                      0x0000005E
+#define GN_WIDE                      0x00000053
+#define PIN_WHEEL_A                  0x00000070
+#define PIN_WHEEL_B                  0x00000071
+#define PIN_SET                      0x0000002E
+#define PIN_MENU                     0x0000002C
+#define UNLOCK                       0x0000000B
+#define FONT_GLYPH                   0x00000008
+#define BOOT_MARK                    0xFFFFFFFF
+#define PIN_POWER                    0x00000000
+#define PORT_A                       0x00000040

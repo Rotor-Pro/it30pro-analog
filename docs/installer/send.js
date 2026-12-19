@@ -11,7 +11,7 @@
 // against a simulated flash. g3Connect() makes that `io` from WebHID.
 'use strict';
 
-const G3 = { VID: 0x0483, PID: 0x572B, BLOCK: 1024, PAYLOAD: 0xA8000, LIMIT: 30000,
+const G3 = { VID: 0x0483, PID: 0x572B, BLOCK: 1024, PAYLOADS: [0xA8000, 0xE1000], LIMIT: 30000,
   STARTED: 0x01, ERASED: 0x03, WRITTEN: 0x05 };        // the answers a transfer that worked has shown; nobody has seen a refusal
 
 /** Whether a browser's user agent is one of a Linux computer. Everything the page says about Linux hangs on this. */
@@ -56,13 +56,13 @@ function g3Header(payload, n) {
   return g3Frame(0x08, data);
 }
 
-/** Refuses anything that is not an iT30 Pro image: 0xA8000 bytes that start like firmware for 0x0800C000. */
+/** Refuses anything that is not an iT30 Pro or iT32 image: 0xA8000 or 0xE1000 bytes that start like firmware for 0x0800C000. */
 function g3Payload(file) {
   const t = readTrailer(file);
   if (!t) throw new G3Error('not a Godox firmware file', 0, false);
   const dv = new DataView(file.buffer, file.byteOffset, file.byteLength), sp = dv.getUint32(0, true), start = dv.getUint32(4, true);
-  if (t.payload !== G3.PAYLOAD || !(sp > 0x20000000 && sp <= 0x20020000) || !(start & 1) || !(start > 0x0800C000 && start < 0x0800C000 + G3.PAYLOAD))
-    throw new G3Error('not an iT30 Pro firmware image', 0, false);
+  if (!G3.PAYLOADS.includes(t.payload) || !(sp > 0x20000000 && sp <= 0x20020000) || !(start & 1) || !(start > 0x0800C000 && start < 0x0800C000 + t.payload))
+    throw new G3Error('not an iT30 Pro or iT32 firmware image', 0, false);
   return { payload: file.subarray(0, t.payload), name: t.name };
 }
 
@@ -74,6 +74,17 @@ async function g3Reply(io, limit) {
     const r = await io.read(left);
     if (g3FrameOk(r) && r[2] !== 0xA1) return r;
   }
+}
+
+/**
+ * Whether a firmware file, by the name in its trailer, is for the flash that calls itself `id`. The whole name has to fit:
+ * "iT32" is not "iT32R". One file may name several flashes in a row: iT30ProSiT30SV480S_V1.07.bin.
+ */
+function g3Fits(name, id) {
+  if (!id) return false;
+  for (let at = name.indexOf(id); at >= 0; at = name.indexOf(id, at + 1))
+    if (/^(_|iT|V\d)/.test(name.slice(at + id.length))) return true;
+  return false;
 }
 
 /** Ask the flash which model it is ("iT30ProF"); null if it does not say. Writes nothing to its memory. */
@@ -129,7 +140,7 @@ async function g3Send(io, file, progress, limit) {
     }
     return { blocks, odd, heard };
   } catch (e) {
-    throw e instanceof G3Error ? e : new G3Error(e.message || String(e), done, erased);
+    throw Object.assign(e instanceof G3Error ? e : new G3Error(e.message || String(e), done, erased), { blocks });
   }
 }
 

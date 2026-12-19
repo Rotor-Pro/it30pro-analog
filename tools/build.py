@@ -21,10 +21,10 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mkfont
 
-VERSION     = 24
+VERSION     = 25
 BASE        = 0x0800C000
 FREE_END    = 0xA0000          # the hot-shoe MCU's image follows
-PAYLOAD_END = 0xA8000          # the trailer follows
+# PAYLOAD_END, where the trailer follows, is in models/<image>.h
 MAGIC       = bytes.fromhex('aa55669977882233')
 RECORD      = b'iT3d'
 MEASURE     = False            # --measure: Bounce says how many pictures a second the flash managed
@@ -103,7 +103,7 @@ def compile_stub(model, at, font24, font32, stop, iso_thirds, version):
 def patch(model, stop, iso_thirds, mark):
     """(patched image, [(what, first, last + 1)] of every byte that may differ)"""
     h, _ = header(model)
-    d = stock(model)
+    d, end = stock(model), h['PAYLOAD_END']
     out, touched = bytearray(d), []
 
     def put(what, address, b):
@@ -111,7 +111,7 @@ def patch(model, stop, iso_thirds, mark):
         out[o:o + len(b)] = b
         touched.append((what, o, o + len(b)))
 
-    mkfont.SRC_FONT = h['FONT_42']
+    mkfont.SRC_FONT, mkfont.GLYPH_SIZE = h['FONT_42'], h['FONT_GLYPH']
     at24 = (h['IMAGE_END'] + 15) & ~15
     font = mkfont.build(d, at24, 24)
     at32 = (at24 + len(font) + 15) & ~15
@@ -140,12 +140,12 @@ def patch(model, stop, iso_thirds, mark):
         sys.exit('%s: no pointer to the input routine at 0x%08X' % (model, h['SITE_READ_PTR']))
     put('pointer at 0x%08X' % h['SITE_READ_PTR'], h['SITE_READ_PTR'], struct.pack('<I', (at + 4) | 1))
     if mark:
-        texts = [m.start() for m in re.finditer(rb'V%d\.%d%d', d[:PAYLOAD_END])]
+        texts = [m.start() for m in re.finditer(rb'V%d\.%d%d', d[:end])]
         if len(texts) != 2:
             sys.exit('%s: expected two version texts, found %d' % (model, len(texts)))
         for t in texts:
             put('version text', BASE + t, b'X')
-    put('trailer MD5', BASE + PAYLOAD_END, hashlib.md5(out[:PAYLOAD_END]).digest())
+    put('trailer MD5', BASE + end, hashlib.md5(out[:end]).digest())
     if not out.endswith(MAGIC) or len(out) != len(d):
         sys.exit('unexpected trailer')
     return bytes(out), touched, (at, len(stub))
@@ -153,7 +153,7 @@ def patch(model, stop, iso_thirds, mark):
 
 def verify(model, image, stop, iso_thirds, mark):
     """What can be said about a finished image without trusting the code that made it."""
-    d = stock(model)
+    d, end = stock(model), header(model)[0]['PAYLOAD_END']
     want, touched, _ = patch(model, stop, iso_thirds, mark)
     allowed = set()
     for _, a, b in touched:
@@ -162,9 +162,9 @@ def verify(model, image, stop, iso_thirds, mark):
     checks = [(len(image) == len(d), 'same size as the stock image'),
               (image == want, 'byte for byte what the source builds'),
               (all(i in allowed for i in differ), 'only the announced places differ (%d bytes)' % len(differ)),
-              (image[FREE_END:PAYLOAD_END] == d[FREE_END:PAYLOAD_END], 'the hot-shoe MCU\'s firmware is untouched'),
-              (hashlib.md5(image[:PAYLOAD_END]).digest() == image[PAYLOAD_END:PAYLOAD_END + 16], 'the trailer\'s MD5 is right'),
-              (image[PAYLOAD_END + 16:] == d[PAYLOAD_END + 16:], 'the trailer\'s name and end mark are the stock ones')]
+              (image[FREE_END:end] == d[FREE_END:end], 'the hot-shoe MCU\'s firmware is untouched'),
+              (hashlib.md5(image[:end]).digest() == image[end:end + 16], 'the trailer\'s MD5 is right'),
+              (image[end + 16:] == d[end + 16:], 'the trailer\'s name and end mark are the stock ones')]
     for ok, text in checks:
         print('  %s %s' % ('ok ' if ok else '***', text))
     return all(ok for ok, _ in checks)
@@ -188,8 +188,7 @@ def main():
             sys.exit('no build record of version %d in %s' % (VERSION, a.verify))
         stop, thirds = struct.unpack_from('<Bb', image, at + 4)
         names = [m[:-2] for m in sorted(os.listdir(os.path.join(HERE, 'models'))) if m.endswith('.h')]
-        tail = image[PAYLOAD_END + 16:]
-        model = [m for m in names if os.path.exists(os.path.join(HERE, 'firmware', m + '.bin')) and stock(m)[PAYLOAD_END + 16:] == tail]
+        model = [m for m in names if os.path.exists(os.path.join(HERE, 'firmware', m + '.bin')) and stock(m)[header(m)[0]['PAYLOAD_END'] + 16:] == image[header(m)[0]['PAYLOAD_END'] + 16:]]
         if len(model) != 1:
             sys.exit('cannot tell which firmware this is')
         print(model[0])

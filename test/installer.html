@@ -21,7 +21,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** A flash in update mode, as far as the protocol goes: checks every frame, collects what it is sent. */
 function fakeFlash(id, opts = {}) {
-  const inbox = [], f = { memory: new Uint8Array(G3.PAYLOAD).fill(0xFF), state: 'idle', faults: [], blocks: 0, packets: [] };
+  const size = opts.size || 0xA8000, inbox = [], f = { memory: new Uint8Array(size).fill(0xFF), state: 'idle', faults: [], blocks: 0, packets: [] };
   let head = null, part = 0;
   const answer = cmd => { const d = new Uint8Array(57); d.set(Array.from('Godox_iap_Device', c => c.charCodeAt(0))); inbox.push(g3Frame(cmd, d)); };
   f.io = {
@@ -48,7 +48,7 @@ function fakeFlash(id, opts = {}) {
         if (f.state !== 'erased') f.faults.push('a block before the erase');
         head = { n: dv.getUint32(3, false), sum: dv.getUint32(7, false) }; part = 0;
         if (head.n !== f.blocks) f.faults.push('block ' + head.n + ' out of order');
-        if (head.n >= 672) { f.faults.push('block ' + head.n + ' is outside the image'); head = null; }
+        if (head.n >= size / 1024) { f.faults.push('block ' + head.n + ' is outside the image'); head = null; }
       } else f.faults.push('unknown command ' + p[2].toString(16));
     },
     read: ms => new Promise(r => inbox.length ? r(inbox.shift()) : setTimeout(() => r(inbox.shift() || null), Math.min(ms, 5))),
@@ -78,20 +78,22 @@ function fakeFlash(id, opts = {}) {
       const zip = await fetch(`../firmware/${m.zip}`).then(r => r.ok ? r.arrayBuffer() : null);
       if (zip) {                                     // Godox's archive, if it is there too
         const inside = await unzip(new Uint8Array(zip));
-        check(look(new Uint8Array(zip)).kind === 'zip' && inside.length === 1 && same(inside[0].bytes, stock), `the firmware comes out of ${m.zip} unchanged`);
+        check(look(new Uint8Array(zip)).kind === 'zip' && inside.filter(x => same(x.bytes, stock)).length === 1, `the firmware comes out of ${m.zip} unchanged`);
       }
       const bent = stock.slice(); bent[0x5000] ^= 1;
       check(look(bent).kind === 'other', 'a file with one changed bit is not taken for Godox\'s');
 
-      const flash = fakeFlash(m.name.slice(0, 8));
-      check(await g3Identify(flash.io) === m.name.slice(0, 8), 'the simulated flash names its model');
+      const id = m.name.split('_')[0], blocks = m.payload / 1024, flash = fakeFlash(id, { size: m.payload });
+      check(await g3Identify(flash.io) === id, 'the simulated flash names its model');
+      const mine = readTrailer(built).name, others = Object.values(PATCHES).map(x => x.name.split('_')[0]).filter(x => x !== id);
+      check(g3Fits(mine, id) && !others.some(x => g3Fits(mine, x)), 'the file fits this model and none of the others');
       let phases = [], res = null;
       try { res = await g3Send(flash.io, built, (p, d) => { if (phases[phases.length - 1] !== p) phases.push(p); }, 300); } catch (e) { why = e.message; }
-      check(res && res.blocks === 672 && !res.odd.length && phases.join() === 'start,erase,write', 'the transfer runs through: 672 blocks');
+      check(res && res.blocks === blocks && !res.odd.length && phases.join() === 'start,erase,write', `the transfer runs through: ${blocks} blocks`);
       check(!flash.faults.length, 'the flash found nothing wrong with any packet' + (flash.faults.length ? ': ' + flash.faults.slice(0, 3).join('; ') : ''));
-      check(same(flash.memory, built.subarray(0, G3.PAYLOAD)), 'what arrived is the image, and none of the trailer');
+      check(same(flash.memory, built.subarray(0, m.payload)), 'what arrived is the image, and none of the trailer');
       const sent = flash.packets.slice(1);           // without the A0 of the identify
-      check(sent.length === 3 + 672 * 17, 'nothing is sent besides the 11427 packets');
+      check(sent.length === 3 + blocks * 17, `nothing is sent besides the ${3 + blocks * 17} packets`);
       const all = new Uint8Array(sent.length * 64); sent.forEach((p, i) => all.set(p, i * 64));
       packetSums[m.name] = hex(md5(all));
     }
@@ -123,7 +125,9 @@ function fakeFlash(id, opts = {}) {
     const dialect = fakeFlash('iT30ProL', { blockAnswer: 0x09 });
     const heard = await g3Send(dialect.io, f, () => {}, 200);
     check(heard.odd.length === 672 && g3Said(heard) === '09 × 672' && g3OneAnswer(heard) === '09', 'a flash that answers every block with another code: all 672 named, as one answer');
-    check(same(dialect.memory, f.subarray(0, G3.PAYLOAD)), 'and it was still sent the whole image');
+    check(same(dialect.memory, f.subarray(0, PATCHES.F.payload)), 'and it was still sent the whole image');
+    check(!g3Fits('iT32R_V1.02.bin', 'iT32') && !g3Fits('iT32_V1.18.bin', 'iT32R') && g3Fits('iT32_V1.18.bin', 'iT32'), 'an iT32 does not take the iT32R\'s file, nor the other way round');
+    check(['iT30ProS', 'iT30S', 'V480S'].every(x => g3Fits('iT30ProSiT30SV480S_V1.07.bin', x)) && !g3Fits('iT30ProF_V1.02.bin', 'iT30Pro') && !g3Fits('iT30ProF_V1.02.bin', ''), 'a file that names several flashes fits each of them, and half a name fits nothing');
     const refuses = fakeFlash('iT30ProF', { oddStart: true });
     err = null;
     try { await g3Send(refuses.io, f, () => {}, 200); } catch (e) { err = e; }
@@ -133,7 +137,7 @@ function fakeFlash(id, opts = {}) {
     err = null;
     try { await g3Send(fakeFlash('iT30ProF').io, short, () => {}, 200); } catch (e) { err = e; }
     check(err instanceof G3Error && !err.erased, 'a cut file is refused before anything is sent');
-    const junk = f.slice(); junk[4] = 0; junk.set(md5(junk.subarray(0, G3.PAYLOAD)), G3.PAYLOAD);
+    const junk = f.slice(); junk[4] = 0; junk.set(md5(junk.subarray(0, PATCHES.F.payload)), PATCHES.F.payload);
     const jf = fakeFlash('iT30ProF');
     err = null;
     try { await g3Send(jf.io, junk, () => {}, 200); } catch (e) { err = e; }

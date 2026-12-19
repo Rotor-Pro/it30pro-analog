@@ -1,7 +1,7 @@
 # Starting from here for another flash
 
-This repository is about one family, the iT30 Pro. If you would like to do something for another flash you own, this
-page says which parts may help and which will not. Only the six iT30 Pro images have been looked at here; everything about
+This repository is about one family, the iT30 Pro, and its relatives iT32 and iT32R. If you would like to do something for another flash you own, this
+page says which parts may help and which will not. Only those eight images have been looked at here; everything about
 other flashes below is a reason to check, not a promise.
 
 ## What may carry over
@@ -13,7 +13,7 @@ other flashes below is a reason to check, not a promise.
 | The way in | reading the image, steps on the flash, testing without one | [METHODS.md](METHODS.md) |
 | How the patch is built in | code behind the application, a few calls led to it, the stock code otherwise untouched, checked after every build | [HOW-IT-WORKS.md](HOW-IT-WORKS.md), `tools/build.py` |
 | The emulator | if the chip is the same kind; the pins and the display will differ | `test/boot.py` |
-| Carrying addresses from one build to another | between models built from the same source, not between different products | `tools/port.py` |
+| Carrying addresses from one build to another | between models built from the same source. Between the iT30 Pro and the iT32 it found most of them, the rest was read by hand | `tools/port.py` |
 
 ## What will not
 
@@ -22,7 +22,7 @@ other flashes below is a reason to check, not a promise.
 * The arithmetic's constants: guide numbers and power steps.
 * The places that were free here: RAM above the stack, spare bits in the settings record, erased flash behind the application.
 
-`tools/flash.py` and the installer page refuse anything that is not an iT30 Pro image. That is on purpose. Do not take
+`tools/flash.py` and the installer page refuse anything that is not an image of these flashes. That is on purpose. Do not take
 the check out to see what happens: write the size and start address of your device in, once you know them.
 
 ## An order that worked

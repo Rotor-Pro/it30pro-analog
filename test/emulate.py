@@ -21,6 +21,13 @@ RAM_END = 0x20020000
 STOP = 0x08000100
 
 
+def after_scatter(image):
+    """Where the start-up code goes on once RAM is set up: the second call at its entry."""
+    h, l = struct.unpack_from('<HH', image, 0x18C)
+    assert h & 0xF800 == 0xF000 and l & 0xD000 == 0xD000 and not h & 0x400, 'no call at 0x18C'
+    return build.BASE + 0x190 + ((h & 0x3FF) << 12 | (l & 0x7FF) << 1)
+
+
 class Flash:
     """The main MCU with one image in it. Peripherals read as 0: nothing is ever busy."""
 
@@ -33,15 +40,17 @@ class Flash:
         u.mem_map(0x40000000, 0x10000000)
         u.mem_map(0xE0000000, 0x100000)
         u.mem_write(0x08000000, b'\xff' * 0xC000)
-        u.mem_write(build.BASE, image[:build.FREE_END])
+        u.mem_write(0x08008000, struct.pack('<I', h['BOOT_MARK']))     # the model's mark, not in the update file
+        u.mem_write(build.BASE, image[:h['PAYLOAD_END']])
         u.mem_write(0x20000000, b'\xa5' * 0x20000)      # RAM comes up with anything in it
         if page:
             u.mem_write(PAGE, page)
         # the start-up code copies and clears RAM, then goes on to the C library's entry
         self.sp = struct.unpack('<I', image[:4])[0]
         u.reg_write(UC_ARM_REG_SP, RAM_END - 0x100)
-        u.emu_start(h['STOCK_SCATTER'] | 1, build.BASE + 0x25A, count=3_000_000)
-        if u.reg_read(UC_ARM_REG_PC) != build.BASE + 0x25A:
+        self.entry = after_scatter(image)
+        u.emu_start(h['STOCK_SCATTER'] | 1, self.entry, count=5_000_000)
+        if u.reg_read(UC_ARM_REG_PC) != self.entry:
             raise SystemExit('start-up code did not finish')
 
     def call(self, address, *args):
@@ -72,7 +81,7 @@ class Flash:
     def save(self):
         """What the main loop does until the countdown of "a setting changed" is over."""
         self.call(self.h['STOCK_SAVE_SOON'])
-        for _ in range(60):
+        for _ in range(260):                             # iT30 Pro: under 60; iT32: 100, or 250 with a camera
             self.call(self.h['STOCK_TRIGGER'])
 
 

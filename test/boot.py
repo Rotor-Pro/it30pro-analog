@@ -35,7 +35,8 @@ class Booted(emulate.Flash):
         self.irq, self.ticks, self.fault = set(), 0, None
         self.frame = Image.new('RGB', (320, 172))
         self.vectors = struct.unpack_from('<98I', image, 0)
-        self.pins = {0: 0x0040}                            # port A: on, no USB (bit 6), the radio answers
+        self.pins = {0: h['PORT_A']}                       # no USB, the radio answers
+        self.level(h['PIN_POWER'], 0)                      # the power key is held while the flash starts
         self.flush = None
         u.hook_add(UC_HOOK_MEM_READ, self.reads, begin=0x40000000, end=0x4FFFFFFF)
         u.hook_add(UC_HOOK_MEM_WRITE, self.bit_band, begin=0x42000000, end=0x43FFFFFF)
@@ -46,7 +47,7 @@ class Booted(emulate.Flash):
         u.hook_add(UC_HOOK_CODE, self.error, begin=h['STOCK_ERROR'], end=h['STOCK_ERROR'])
         u.hook_add(UC_HOOK_CODE, self.refreshes, begin=h['STOCK_REFRESH'], end=h['STOCK_REFRESH'])
         u.reg_write(UC_ARM_REG_SP, self.sp)
-        self.pc = (build.BASE + 0x25A) | 1
+        self.pc = self.entry | 1
 
     def w(self, a):
         return struct.unpack('<I', self.u.mem_read(a, 4))[0]
@@ -123,6 +124,7 @@ class Booted(emulate.Flash):
         save = [u.reg_read(r) for r in REGS]
         u.reg_write(UC_ARM_REG_SP, (save[13] - 0x80) & ~7)
         u.reg_write(UC_ARM_REG_LR, emulate.STOP | 1)
+        u.reg_write(UC_ARM_REG_CPSR, save[-1] & ~0x0600FC00)                     # an exception does not inherit the If-Then state
         u.emu_start(a | 1, emulate.STOP, count=400000)
         if u.reg_read(UC_ARM_REG_PC) != emulate.STOP:
             self.fault = 'interrupt %d does not return' % n
@@ -156,29 +158,37 @@ class Booted(emulate.Flash):
         return not until
 
 
+    def level(self, pin, high):
+        """Put an input (port << 4 | bit) high or low."""
+        port, bit = pin >> 4, 1 << (pin & 15)
+        old = self.pins.get(port, 0xFFFF)
+        self.pins[port] = old | bit if high else old & ~bit
+
     # ---- what a hand does
 
     def wheel(self, clicks):
-        """Positive as the firmware's "up". Port H bits 0 and 1 are the wheel's two contacts."""
+        """Positive as the firmware's "up". It has two contacts."""
         for _ in range(abs(clicks)):
             for pins in ((1, 0, 2, 3) if clicks > 0 else (2, 0, 1, 3)):
-                self.pins[7] = 0xFFFC | pins
+                self.level(self.h['PIN_WHEEL_A'], pins & 1)
+                self.level(self.h['PIN_WHEEL_B'], pins >> 1)
                 self.run(12)                                   # no quicker: this chip is much slower than the real one, and busy while it draws
             self.run(60)
 
     def set(self):
-        self.pins[2] = 0xFFFF & ~(1 << 14)
+        self.level(self.h['PIN_SET'], 0)
         self.run(450)                                              # the firmware looks about every 300 ticks
-        self.pins[2] = 0xFFFF
+        self.level(self.h['PIN_SET'], 1)
         self.run(450)
 
     def menu(self):
-        """The MENU key, port C bit 12. The key scan only takes a key that is down alone: the power key (A 0) has to be up."""
-        self.pins[0] = self.pins.get(0, 0x40) | 1
+        """The MENU key. The key scan only takes a key that is down alone: the power key (A 0) has to be up."""
+        self.level(self.h['PIN_POWER'], 1)
+        self.level(self.h['PIN_MENU'], 1)
         self.run(100)
-        self.pins[2] = 0xFFFF & ~(1 << 12)
+        self.level(self.h['PIN_MENU'], 0)
         self.run(150)
-        self.pins[2] = 0xFFFF
+        self.level(self.h['PIN_MENU'], 1)
         self.run(700)
 
     def game(self):
@@ -222,7 +232,7 @@ class Booted(emulate.Flash):
 
     def start(self, mode=1):
         """From power-on to the main screen in a mode (0 TTL, 1 M, 2 Multi); True when it is there."""
-        self.run(12000, lambda: self.peek(self.h['A_SCREEN_NO']) == 11)        # "slide right or turn the dial to unlock"
+        self.run(12000, lambda: self.peek(self.h['A_SCREEN_NO']) == self.h['UNLOCK'])        # "slide right or turn the dial to unlock"
         self.run(200)
         self.poke(self.h['A_FLASH_MODE'], self.peek(self.h['A_FLASH_MODE']) & ~3 | mode)
         for _ in range(8):

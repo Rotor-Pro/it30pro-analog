@@ -1,6 +1,6 @@
 # it30pro-analog
 
-An exposure and distance calculator for the M mode of the **Godox iT30 Pro** flash, made for film cameras. The flash
+An exposure and distance calculator for the M mode of the **Godox iT30 Pro** and **iT32** flashes, made for film cameras. The flash
 shows power, aperture and distance together, for the film speed you set. Set two of them and it gives you the third,
 so you can read the exact settings off the flash instead of working them out from a guide number.
 
@@ -24,16 +24,20 @@ camera only closes the centre contact to fire, so the calculator stays. Put the 
 Godox's M screen is back by itself, with the aperture and film speed the camera reports; take it off and the
 calculator returns.
 
+The iT32 sits on a separate foot, the X5. The calculator shows with the foot attached, whichever camera system it is for.
+Take the foot off and Godox's screen is back until you put it on again.
+
 The patch is a layer on top of Godox's firmware. It adds its own code behind Godox's, leads eight places in Godox's
 code to it, and marks the version text with an X. Everything else, the light output and TTL included, is Godox's
 own code, byte for byte. Installing Godox's file again removes it.
 
-Both have been seen on a real flash: the calculator, and the step back to Godox's screen when an iT30Pro F goes onto
-a Fujifilm camera. See [docs/TESTING.md](docs/TESTING.md).
+Both have been seen on real flashes: the calculator, and the step back to Godox's screen when an iT30Pro F goes onto
+a Fujifilm camera, or an iT32 onto a Sony one. See [docs/TESTING.md](docs/TESTING.md).
 
 > **This is an unofficial modification, made without Godox.** It may void your warranty. You flash it at your own risk.
-> The Fujifilm version is the one this was made on. Owners have reported the Nikon and Leica versions working on their
-> flashes; the other three have been tested in an emulator only. See
+> The Fujifilm iT30 Pro is the one this was made on, and an iT32 with the Sony X5 has been tried the same way. Owners have
+> reported the Nikon and Leica iT30 Pro working on their flashes; the other three and the **iT32R have been tested in an
+> emulator only**. See
 > [docs/TESTING.md](docs/TESTING.md).
 
 ## Installing it
@@ -55,12 +59,13 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v24.bin`, and only if it is byte for byte the build that was tested. To write it to
-the flash, switch the flash off, hold MENU while you plug it into the computer (its screen should say "Upgrade"), and run:
+That writes `iT30ProF_V1.02_analog_v25.bin`, and only if it is byte for byte the build that was tested. To write it to
+the flash, switch the flash off, hold **MENU** (iT30 Pro) or **SET** (iT32, iT32R) while you plug it into the computer (its
+screen should say "Upgrade"), and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v24.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v25.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -103,6 +108,8 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 All of them survive power-off, and so does the aperture.
 
 With the wide-angle panel out (the `W` symbol) the light does not reach as far. The distances take that into account.
+They follow the figures in Godox's own firmware: guide number 15 for the iT30 Pro and 15.4 for the iT32, whose data sheet
+says 18. Tried with a digital camera, 15.4 is right.
 
 ### One more thing
 
@@ -128,10 +135,17 @@ What it does and does not do, for anyone checking the code:
 | iT30Pro S (Sony) | V1.07 | – | ✓ |
 | iT30Pro O (Olympus / Panasonic) | V1.01 | – | ✓ |
 | iT30Pro L (Leica) | V1.01 | ✓ reported by an owner | ✓ |
+| iT32, with any X5 foot | V1.18 | ✓ with the Sony X5 | ✓ |
+| iT32R (round head), with any X5 foot | V1.02 | – **untested** | ✓ |
 
-The shoe does not matter for a film camera, but the firmware does: use the one for the flash you have.
+The shoe does not matter for a film camera, but the firmware does: use the one for the flash you have. The iT32 and the
+iT32R are two flashes; each starts only with its own firmware.
 
-One exception to "the shoe does not matter": the Sony version has Sony's foot, which is longer at the front because
+**The iT32R is untested so far.** It has run in an emulator, never on the flash. Its distances are unproven as well: Godox's
+firmware gives the round head the same figures as the iT32. If you have one, try the light with a digital camera
+first, and please [tell us](https://github.com/Rotor-Pro/it30pro-analog/issues) how it went.
+
+One exception to "the shoe does not matter": the Sony versions of the iT30 Pro and of the X5 have Sony's foot, which is longer at the front because
 of its row of data pins. It may not go into the plain shoe of many film cameras. If you are buying a flash for a
 film camera, one of the other versions is the safer choice.
 
@@ -149,13 +163,13 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v24.bin` for every stock file it finds, and checks each one. Another version of
+   It builds `out/<name>_analog_v25.bin` for every stock file it finds, and checks each one. Another version of
    clang may give other bytes than the tested build; `tools/patch.py` always gives that one. The tested build was
    made with Apple clang 17.0.0 (clang-1700.6.4.2) and GNU ld 2.24.90 (from Android NDK r10e); with these the bytes
    should come out the same. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v24.bin --send` (needs `pip install hidapi`), or
-   with Godox's G3 updater. Device Info then shows `X1.02` instead of `V1.02`.
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v25.bin --send` (needs `pip install hidapi`), or
+   with Godox's G3 updater. Device Info then shows, for example, `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.
 
@@ -168,7 +182,7 @@ was built here. It cannot show that you may trust what was built here: for that,
 
 * [How the patch works](docs/HOW-IT-WORKS.md): what it bends, where it lives, the arithmetic, how settings are kept
 * [What is in the firmware](docs/FIRMWARE.md): the map of the image, the screens, the fonts, the settings record
-* [How this was found out](docs/METHODS.md): the steps, the mistakes, and how one model became six
+* [How this was found out](docs/METHODS.md): the steps, the mistakes, and how one model became eight
 * [How a firmware file gets into the flash](docs/UPDATE-PROTOCOL.md): the updater's USB protocol
 * [Trying it on a flash](docs/TESTING.md): what has been tested where, and a checklist
 * [Starting from here for another flash](docs/OTHER-FLASHES.md): what may carry over, and what will not
@@ -191,6 +205,7 @@ tools/     build.py      stock image + patch -> patched image, and the check of 
 test/      host.c        the patch's logic, run on a computer
            emulate.py    Godox's settings code, stock against patched
            boot.py       the whole flash, booted and operated in an emulator
+           monkey.py     the same random taps and turns on the stock firmware and on the patched one, compared
            bounce.py     the game on its own: whole games played, and everything painted compared
            installer.html  the installer's patcher and sender, checked in a browser
 ```
@@ -212,5 +227,5 @@ issue.
 
 Godox's firmware is Godox's, and none of it is
 included. The digits on the screen are scaled from the stock image you provide, at build time or in the installer page. The picture in `docs/img` shows the
-patch's screens, with Godox's own top bar above them. Godox and iT30 are names of GODOX Photo
+patch's screens, with Godox's own top bar above them. Godox, iT30 and iT32 are names of GODOX Photo
 Equipment Co., Ltd., which has nothing to do with this project.

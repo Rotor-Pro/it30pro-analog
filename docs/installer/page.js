@@ -1,17 +1,26 @@
 // The installer page: six steps from "which flash" to "done". patch.js changes the file, send.js writes it.
 'use strict';
 
-const GODOX_PAGE = 'https://www.godox.com/product-e/iT30Pro.html#download', GODOX_FILES = 'https://www.godox.com/Downloads/';
-const CAPS = ['Power, aperture and distance in M, with nothing on the shoe. Set two; the flash gives the third. The white frame is where the dial is.',
+const GODOX_FILES = 'https://www.godox.com/Downloads/';
+const CAPS = ['Power, aperture and distance in M. Set two; the flash gives the third. The white frame is where the dial is.',
   'The other layout, a table: five apertures at a glance, with what goes with each.',
   'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
-const UPDATE_MODE = '<li>Switch the flash off.</li><li>Hold <kbd>MENU</kbd> on the flash while you plug it into your computer. Its screen should say <b>Upgrade</b>.</li>';
+// what differs between the two flashes: the key that is held for update mode, Godox's page, and when the screen is up
+const IT30 = { key: 'MENU', page: 'https://www.godox.com/product-e/iT30Pro.html#download', picture: '', secs: 20,
+  when: '<b>Only in M, with nothing on the shoe that talks to the flash.</b> That is a film camera, or the flash in your hand.', after: 'On the flash, in M with nothing on the shoe' };
+const IT32 = { key: 'SET', page: 'https://www.godox.com/product-e/iT32-X5.html#download', picture: 'it32', secs: 30,
+  when: '<b>Only in M, with the X5 foot on and no camera that talks to it.</b> That is a film camera, or the flash in your hand. Without the X5 it shows Godox\'s own screen.', after: 'On the flash, in M with the X5 on' };
+const IT32R = { ...IT32, page: 'https://www.godox.com/product-e/iT32R.html#download', untested: true };
+const KIND = () => S.model === 'iT32' ? IT32 : S.model === 'iT32R' ? IT32R : IT30;
+const updateMode = () => `<li>Switch the flash off.</li><li>Hold <kbd>${KIND().key}</kbd> on the flash while you plug it into your computer. Its screen should say <b>Upgrade</b>.</li>`;
 
 const $ = id => document.getElementById(id), order = ['model', 'get', 'file', 'patch', 'connect', 'install'];
 const S = { at: 0, model: null, image: null, back: false, io: null, id: null, busy: false, g3: false };   // g3: finish with Godox's updater
 let usb = 'hid' in navigator;
+const single = k => k.startsWith('iT32');                  // one firmware for every camera system, so no letter
+const called = k => single(k) ? k : 'iT30Pro ' + k, described = k => single(k) ? k : `${called(k)} (${PATCHES[k].system})`;
 const M = () => PATCHES[S.model], bin = () => M().name + '.bin', num = n => n.toLocaleString('en-US');
 const saveName = () => S.back ? bin() : `${M().name}_analog_v${PATCH_VERSION}.bin`;
 // Text that comes from a file, from the flash or from the browser is shown as text, never read as HTML.
@@ -54,14 +63,18 @@ function notice() {
 notice();
 
 // 1 · which flash
-$('models').innerHTML = Object.keys(PATCHES).map(k => `<button class="model" data-k="${k}"><b>iT30Pro ${k}</b><span>${PATCHES[k].system}</span></button>`).join('');
-$('models').onclick = e => { const b = e.target.closest('.model'); if (b) choose(b.dataset.k); };
+const button = k => `<button class="model" data-k="${k}"><b>${called(k)}</b><span>${PATCHES[k].system}</span></button>`;
+$('models').innerHTML = Object.keys(PATCHES).filter(k => !single(k)).map(button).join('');
+$('models-it32').innerHTML = Object.keys(PATCHES).filter(single).map(button).join('');
+$('models').onclick = $('models-it32').onclick = e => { const b = e.target.closest('.model'); if (b) choose(b.dataset.k); };
 function choose(letter) {
   S.model = letter;
-  $('r-model').innerHTML = `iT30Pro ${letter} · ${M().system} · firmware ${M().version} <button class="change" data-to="model">change</button>`;
+  $('when').innerHTML = KIND().when;
+  $('glass').className = 'glass ' + KIND().picture;
+  $('r-model').innerHTML = `${called(letter)}${single(letter) ? '' : ' · ' + M().system} · firmware ${M().version} <button class="change" data-to="model">change</button>`;
   $('r-get').innerHTML = `<code>${M().zip}</code> is coming from godox.com. It will be in your downloads.`;
   $('want-bin').textContent = M().zip;
-  $('file-help').innerHTML = `Nothing in your downloads? <a href="${GODOX_FILES + M().zip}" target="_blank" rel="noopener">Download it again</a>, or get it from <a href="${GODOX_PAGE}" target="_blank" rel="noopener">Godox's page</a>.`;
+  $('file-help').innerHTML = `Nothing in your downloads? <a href="${GODOX_FILES + M().zip}" target="_blank" rel="noopener">Download it again</a>, or get it from <a href="${KIND().page}" target="_blank" rel="noopener">Godox's page</a>.`;
   $('file-msg').innerHTML = '';
   download(GODOX_FILES + M().zip);
   go('file');
@@ -98,8 +111,8 @@ async function take(file) {
   }
   const other = is.letter && is.letter !== S.model ? is.letter : null;
   let stop = null;
-  if (other) stop = msg(`This is the firmware for the iT30Pro ${other} (${PATCHES[other].system}).`,
-    `You chose the iT30Pro ${S.model}. Drop ${want}, or change the model in step 1.`);
+  if (other) stop = msg(`This is the firmware for the ${described(other)}.`,
+    `You chose the ${called(S.model)}. Drop ${want}, or change the model in step 1.`);
   else if (is.kind === 'patched' && back) stop = msg('This file has the new screen in it.', `To go back, drop ${want} as it came from Godox.`);
   else if (is.kind === 'changed') stop = msg('This file has another version of the new screen in it.', `Use ${want} as it came from Godox.`);
   else if (is.kind === 'godox') stop = msg('This is not a firmware this page knows.',
@@ -118,12 +131,12 @@ async function take(file) {
   const again = ' <button class="change" data-to="file">another file</button>';
   if (is.kind === 'patched') {
     $('r-file').innerHTML = `<code>${esc(name)}</code> already has the new screen in it.` + again;
-    $('r-patch').textContent = 'Nothing to add. This is the build that was tested.';
+    $('r-patch').textContent = `Nothing to add. This is the build that was tested${KIND().untested ? ' in the emulator' : ''}.`;
   } else {
     $('r-file').innerHTML = `<code>${esc(name)}</code> is Godox's original, unchanged.` + again;
     const n = back ? 0 : countChanged(bytes, S.image);
     $('r-patch').textContent = back ? 'Nothing added. This is Godox\'s original, as you downloaded it.'
-      : `${num(n)} bytes added or changed; the other ${num(bytes.length - n)} are Godox's, untouched. The result is the build that was tested.`;
+      : `${num(n)} bytes added or changed; the other ${num(bytes.length - n)} are Godox's, untouched. The result is the build that was tested${KIND().untested ? ' in the emulator' : ''}.`;
   }
   $('h-patch').textContent = back ? 'Leave it as it is' : 'Add the new screen to it';
   go('connect');
@@ -143,7 +156,7 @@ function enter(name) {
     S.g3 = !usb;
     $('h-connect').textContent = usb ? 'Put the flash in update mode and connect' : S.back ? 'Use Godox\'s updater' : 'Save the file';
     $('b-connect').innerHTML = usb ? `${linux ? LINUX_BOX : ''}
-      <ol class="how">${UPDATE_MODE}<li>Press Connect here and pick <b>Godox_IAP</b> in the list your browser shows.</li></ol>
+      <ol class="how">${updateMode()}<li>Press Connect here and pick <b>Godox_IAP</b> in the list your browser shows.</li></ol>
       <div id="dev-msg"></div>
       <div class="row"><button class="btn" id="do-connect">Connect</button>${S.back ? '' : '<button class="btn plain" id="save">Save the patched file instead</button>'}</div>` : `
       ${msg('This browser cannot talk to USB devices.', 'Open this page in Chrome or Edge on a computer to install from here. Or ' + (S.back ? 'install the file you downloaded' : 'save the file and install it') + ' with Godox\'s updater, G3.', true)}
@@ -162,12 +175,12 @@ function enter(name) {
     };
   }
   if (name === 'install') {
-    $('b-install').innerHTML = !S.g3 ? `
-      <p>Leave the cable in until this says done. It takes about 20 seconds.</p>
+    $('b-install').innerHTML = (KIND().untested && !S.back ? UNTESTED : '') + (!S.g3 ? `
+      <p>Leave the cable in until this says done. It takes about ${KIND().secs} seconds.</p>
       <div id="run"><div class="row"><button class="btn" id="do-install">Install on the flash</button></div></div>` : `
-      <ol class="how"><li>Open Godox's updater, G3. If it is in Chinese, switch it to English.</li>${UPDATE_MODE}
+      <ol class="how"><li>Open Godox's updater, G3. If it is in Chinese, switch it to English.</li>${updateMode()}
       <li>Press <b>Local File</b> and choose ${S.back ? 'the file you downloaded' : 'the file you saved'}.</li><li>Press <b>Update</b> and leave the cable in until it says the update succeeded.</li></ol>
-      <div class="row"><button class="btn" id="g3-done">It says it succeeded</button></div>`;
+      <div class="row"><button class="btn" id="g3-done">It says it succeeded</button></div>`);
     if ($('do-install')) $('do-install').onclick = install;
     if ($('g3-done')) $('g3-done').onclick = () => finished();
   }
@@ -178,14 +191,17 @@ const LINUX_BOX = `<div class="msg info linux"><b>On Linux, do this once</b>Linu
   <pre id="cmd">${esc(LINUX_COMMAND)}</pre><div class="row"><button class="btn plain" id="copy-cmd">Copy the command</button></div>
   <p>It asks for your password because it adds a system rule: <code>${LINUX_FILE}</code>. Delete that file to undo it. Use Chrome or Edge from a .deb or .rpm package; Snap and Flatpak versions may block USB devices all the same.</p></div>`;
 
-const NOT_FOUND = 'Is Godox\'s own updater open? Close it: it keeps the flash to itself. Was the flash off, and did you hold MENU while plugging it in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
+// step 6 on the round head
+const UNTESTED = msg('Nobody has tried this on a real iT32R yet.', `It has only run in an emulator. If the flash does not start, install Godox's file again: hold <kbd>SET</kbd> while plugging it in. The distances are unproven too, so check them with a digital camera before you trust them. Please <a href="${SOURCE}/issues" target="_blank" rel="noopener">tell us</a> how it went.`);
+
+const notFound = () => 'Is Godox\'s own updater open? Close it: it keeps the flash to itself. Was the flash off, and did you hold ' + KIND().key + ' while plugging it in? If the list stays empty, the cable may only charge: try one you use for data. On a USB-C port, Godox says to go through an adapter or hub.';
 
 async function connect() {
   $('dev-msg').innerHTML = '';
   let io = null, id = null;
   try {
     io = await g3Connect();
-    if (!io) { $('dev-msg').innerHTML = msg('No flash in update mode found.', NOT_FOUND); return; }
+    if (!io) { $('dev-msg').innerHTML = msg('No flash in update mode found.', notFound()); return; }
     id = await g3Identify(io);
   } catch (e) {
     if (io) try { await io.close(); } catch (x) { }
@@ -194,10 +210,10 @@ async function connect() {
     return;
   }
   const name = readTrailer(S.image).name;
-  if (!id || !name.includes(id)) {
+  if (!g3Fits(name, id)) {
     try { await io.close(); } catch (x) { }
     $('dev-msg').innerHTML = id
-      ? msg(`The flash says it is an ${esc(id)}.`, `The file is for the iT30Pro ${S.model}. Nothing was sent. Go back to step 1 and choose your flash.`)
+      ? msg(`The flash says it is an ${esc(id)}.`, `The file is for the ${called(S.model)}. Nothing was sent. Go back to step 1 and choose your flash.`)
       : msg('The flash does not say which model it is.', 'Nothing was sent. This page only installs where it can check the model' + (S.back ? '.' : '; save the file and use Godox\'s updater instead.'));
     return;
   }
@@ -223,8 +239,8 @@ async function install() {
   S.io = null;
   if (!error) { finished(result); return; }
   $('run').innerHTML = (error.erased
-    ? msg(`The transfer stopped at ${8 + Math.floor(92 * error.done / 672)} %.`, `The flash will not start like this, but it can be written again. Unplug it, hold <kbd>MENU</kbd> while you plug it in again, and connect again. (${esc(error.message)})`)
-    : msg('The flash did not start the update.', `Nothing on it was changed. Unplug it, hold <kbd>MENU</kbd> while you plug it in again, and connect again. (${esc(error.message)})`))
+    ? msg(`The transfer stopped at ${8 + Math.floor(92 * error.done / error.blocks)} %.`, `The flash will not start like this, but it can be written again. Unplug it, hold <kbd>${KIND().key}</kbd> while you plug it in again, and connect again. (${esc(error.message)})`)
+    : msg('The flash did not start the update.', `Nothing on it was changed. Unplug it, hold <kbd>${KIND().key}</kbd> while you plug it in again, and connect again. (${esc(error.message)})`))
     + '<div class="row"><button class="btn" id="again">Connect again</button></div>';
   $('again').onclick = () => go('connect');
 }
@@ -243,9 +259,9 @@ function finished(result) {
       ? msg('Everything was sent. Look at the flash to see whether it worked.',
         `Your flash answered every block with <code>${one}</code>. The flash this page was tried on answers <code>${g3Code(G3.WRITTEN)}</code>, so the page cannot tell whether that is a yes. Unplug the flash and switch it on. `
         + (S.back ? 'If it starts, it is as Godox made it.' : `If Menu → Device Info shows <code>X${v.slice(1)}</code>, it is installed.`)
-        + ` If it does not start${S.back ? '' : `, or still shows <code>${v}</code>`}, hold <kbd>MENU</kbd> while you plug it in again and install ${S.back ? 'the file you downloaded' : 'the saved file'} with Godox's updater, G3.${report}`)
+        + ` If it does not start${S.back ? '' : `, or still shows <code>${v}</code>`}, hold <kbd>${KIND().key}</kbd> while you plug it in again and install ${S.back ? 'the file you downloaded' : 'the saved file'} with Godox's updater, G3.${report}`)
       : msg('Everything was sent, but it may not have worked.',
-        `The flash answered ${odd} of ${result.blocks + 1} steps in a way this page does not know. Install once more before you use it: unplug it, and hold <kbd>MENU</kbd> while you plug it in again.${report}`))
+        `The flash answered ${odd} of ${result.blocks + 1} steps in a way this page does not know. Install once more before you use it: unplug it, and hold <kbd>${KIND().key}</kbd> while you plug it in again.${report}`))
       + `<div class="row"><button class="change" data-to="connect">Connect again</button>${one && !S.back ? '<button class="change" id="keep">Save the patched file</button>' : ''}</div>`;
     if ($('keep')) $('keep').onclick = save;
     return;
@@ -253,7 +269,7 @@ function finished(result) {
   $('r-install').innerHTML = S.back
     ? `Done. Unplug the flash and switch it on. It is as Godox made it; Device Info shows <code>${v}</code>.`
     : `${result ? 'Done: the flash confirmed every part. Unplug it' : 'Done. Unplug the flash'} and switch it on. Menu → Device Info now shows <code>X${v.slice(1)}</code> instead of <code>${v}</code>.
-    <div class="after"><h3>On the flash, in M with nothing on the shoe</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
+    <div class="after"><h3>${KIND().after}</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
 }
 
 // the flash's screen beside the steps

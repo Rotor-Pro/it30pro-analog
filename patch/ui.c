@@ -102,7 +102,7 @@ static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6
 #define FLASH_MODE  (RAM8(A_FLASH_MODE) & 3)   /* 0 TTL, 1 M, 2 Multi */
 #define POWER       RAM8(A_POWER)              /* tenths of a stop under full, 0 ... 70 (thirds are 3 and 7); 0xFF = off */
 #define BAND_HOLD   RAM8(A_BAND_HOLD)          /* 1 = the firmware keeps the band off */
-#define GN_LOW      RAM8(A_GN_LOW)             /* 0 = guide number 15, else 11 */
+#define GN_LOW      RAM8(A_GN_LOW)             /* 1 = the wide panel is out: less far */
 #define SCREEN_NO   RAM8(A_SCREEN_NO)          /* 0 = the main screen without wireless */
 #define FEET        RAM8(A_FEET)               /* only a camera sets it: the stock menus have no line for it */
 #define WHEEL_IDLE  (RAM8(A_LOCKS) & 2)        /* just unlocked by the wheel: the clicks too many change nothing */
@@ -417,9 +417,9 @@ static void build(void)
  * step by the stop or by the third. */
 static const u8 ROOT24[24] = { 100, 103, 106, 109, 112, 116, 119, 122, 126, 130, 133, 137,
                                141, 146, 150, 154, 159, 163, 168, 173, 178, 183, 189, 194 };  /* 100 x 2^(k/24) */
-enum { GN_15 = 94, GN_11 = 83 };               /* 24 x log2 of the guide number in metres */
+/* GN_OPEN, GN_WIDE: 24 x log2 of the guide number in metres, as Godox's own tables have it (models/) */
 
-static int level(void) { return (GN_LOW ? GN_11 : GN_15) + 4 * (film() - 12 - comp()); }
+static int level(void) { return (GN_LOW ? GN_WIDE : GN_OPEN) + 4 * (film() - 12 - comp()); }
 
 static int centimetres(int h)
 {

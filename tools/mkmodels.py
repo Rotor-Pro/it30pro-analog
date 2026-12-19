@@ -14,8 +14,20 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import port
 
 REF = 'iT30ProF_V1.02'
-IMAGES = [REF, 'iT30ProC_V1.02', 'iT30ProN_V1.02', 'iT30ProS_V1.07', 'iT30ProO_V1.01', 'iT30ProL_V1.01']
+IMAGES = [REF, 'iT30ProC_V1.02', 'iT30ProN_V1.02', 'iT30ProS_V1.07', 'iT30ProO_V1.01', 'iT30ProL_V1.01', 'iT32_V1.18', 'iT32R_V1.02']
+DONE = {}                                                # name: (its image, its addresses)
 BASE = port.BASE
+# the iT32 is a relative, not a build of the same source: what votes cannot carry over was read by hand (docs/FIRMWARE.md)
+FIXED = {'iT32_V1.18': {
+    'STOCK_DRAWER': 0x0801546C, 'STOCK_UP': 0x0801D860, 'STOCK_DOWN': 0x0801493C, 'STOCK_READ': 0x0803B670,
+    'STOCK_UNPACK': 0x080407BC, 'STOCK_PACK': 0x08014664, 'STOCK_TRIGGER': 0x0801FEBC, 'STOCK_LOADER': 0x080239B0,
+    'STOCK_ERROR': 0x08016D64, 'A_BAND_HOLD': 0x20000B7E, 'A_GN_LOW': 0x20000B7F, 'A_PACKED': 0x200011F8}}
+FIXED['iT32R_V1.02'] = {'STOCK_ERROR': 0x08016C1C}         # only test/boot.py uses it
+# where the trailer lies, and 24 x log2 of the guide number: open, and with the wide panel (15 and 11; 15.4 and 9.1)
+MORE = {'iT32_V1.18': {'PAYLOAD_END': 0xE1000, 'GN_OPEN': 95, 'GN_WIDE': 76, 'PIN_WHEEL_A': 0x27, 'PIN_WHEEL_B': 0x29, 'PIN_SET': 0x2C, 'PIN_MENU': 0x09, 'UNLOCK': 13, 'FONT_GLYPH': 16, 'BOOT_MARK': 0x551A0101, 'PIN_POWER': 0x08, 'PORT_A': 0x0040}}
+MORE['iT32R_V1.02'] = dict(MORE['iT32_V1.18'], BOOT_MARK=0x551A0901, PIN_WHEEL_A=0x2F, PIN_WHEEL_B=0x70, PIN_SET=0x2E, PIN_MENU=0x21, PIN_POWER=0x2D, PORT_A=0x0010)           # the round head; its guide numbers are checked below like the rest
+PARENT = {'iT32R_V1.02': 'iT32_V1.18'}                   # carried over from this one instead of the Fuji image
+USUAL = {'PAYLOAD_END': 0xA8000, 'GN_OPEN': 94, 'GN_WIDE': 83, 'PIN_WHEEL_A': 0x70, 'PIN_WHEEL_B': 0x71, 'PIN_SET': 0x2E, 'PIN_MENU': 0x2C, 'UNLOCK': 11, 'FONT_GLYPH': 8, 'BOOT_MARK': 0xFFFFFFFF, 'PIN_POWER': 0x00, 'PORT_A': 0x0040}
 
 # name: (address in the Fuji image, what it is)
 CODE = {
@@ -62,7 +74,7 @@ RAM = {
     'A_FLASH_MODE':  (0x20000532, 'bits 0-1: 0 TTL, 1 M, 2 Multi'),
     'A_POWER':       (0x2000053E, 'tenths of a stop under full'),
     'A_BAND_HOLD':   (0x200005B2, '1 = the band is kept off'),
-    'A_GN_LOW':      (0x200005B3, '0 = guide number 15, else 11'),
+    'A_GN_LOW':      (0x200005B3, '1 = the wide panel is out: the lower guide number'),
     'A_SCREEN_NO':   (0x2000060F, '0 = the main screen without wireless'),
     'A_FEET':        (0x20000ED5, ''),
     'A_SET_KEY':     (0x20000A00, 'SET as last read'),
@@ -126,12 +138,19 @@ def regions(d):
 def model(name, ref, log):
     path = os.path.join(HERE, 'firmware', name + '.bin')
     img = ref if name == REF else port.Image(path)
+    parent = None
+    if name in PARENT:
+        ref, parent = DONE[PARENT[name]]
     p = None if name == REF else port.Port(ref, img)
     d, out = img.d, {}
     for table in (CODE, FLASH, RAM):
         for n, (a, _) in table.items():
+            a = parent[n] if parent else a
             if p is None:
                 out[n] = a
+                continue
+            if n in FIXED.get(name, {}):
+                out[n] = FIXED[name][n]
                 continue
             c = p.find(a).most_common(2)
             if not c and table is CODE:
@@ -153,7 +172,7 @@ def model(name, ref, log):
     s['SITE_READ_PTR'] = one(name + ' read pointer', [BASE + o for o in range(0, 0x90000, 4) if d[o:o + 4] == ptr])
     # the record's spare bits: bytes 41-45 are five variables in a row that the loader masks with 1
     i = img.index[s['SITE_UNPACK']]
-    masks = [k for k in range(i, i + 120) if re.match(r'and(\.w)? (r\w+), \2, #1$', img.ins[k][1])]
+    masks = [k for k in range(i, i + 160) if re.match(r'and(\.w)? \w+, \w+, #1$', img.ins[k][1])]
     one(name + ' mask in the loader', masks)
     reg = regions(d)
     s['IMAGE_END'] = reg[1][0]
@@ -167,7 +186,9 @@ def model(name, ref, log):
     s['OWN_RAM'] = own
     if any(x != 0xFF for x in d[reg[1][0] - BASE:0xA0000]):
         raise SystemExit(name + ': the flash behind the application is not erased')
-    if hashlib.md5(d[:0xA8000]).digest() != d[0xA8000:0xA8010]:
+    more = MORE.get(name, USUAL)
+    end = more['PAYLOAD_END']
+    if hashlib.md5(d[:end]).digest() != d[end:end + 16]:
         raise SystemExit(name + ': the image fails its own MD5')
     with open(os.path.join(HERE, 'models', name + '.h'), 'w') as f:
         f.write('/* %s: where the patch finds things. Made by tools/mkmodels.py; do not edit. */\n' % name)
@@ -179,8 +200,12 @@ def model(name, ref, log):
         f.write('\n/* what the patch bends or owns */\n')
         for n, v in s.items():
             f.write('#define %-28s 0x%08X\n' % (n, v))
+        f.write('\n/* what is not the same on all: the file, the guide number (24 x log2), the pins (port and bit), the unlock\n   screen, the bytes to a glyph in LVGL\'s fonts, the model mark in front of the application (the iT32s restart on a wrong one) */\n')
+        for n, v in more.items():
+            f.write('#define %-28s 0x%08X\n' % (n, v))
+    DONE[name] = img, out
     print('%-15s %d instructions%s, application ends at 0x%08X, stack top 0x%08X'
-          % (name, len(img.ins), '' if p is None else ', %.1f%% lined up with the Fuji image' % (100 * len(p.pair) / len(ref.ins)),
+          % (name, len(img.ins), '' if p is None else ', %.1f%% lined up with %s' % (100 * len(p.pair) / len(ref.ins), PARENT.get(name, 'the Fuji image')),
              s['IMAGE_END'], sp))
 
 

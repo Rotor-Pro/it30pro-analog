@@ -53,10 +53,16 @@ RAM above the stack has to be unused, and the flash behind the application has t
 Two things did **not** carry over, and were changed for every model: the first versions kept their state in bytes of
 Fuji's camera data, and their settings in record byte 79, which Sony uses.
 
-## 4. Testing without six flashes
+The iT32 and the iT32R came later. The iT32 is a relative, not a build of the same source: 54 % of the code lines up, which
+was still enough for most addresses. About ten were read by hand, and two things had changed under the same names: the
+font records are larger, and the buttons sit on other pins. The iT32R was then carried over from the iT32.
+
+## 4. Testing without the flashes
 
 * **[`test/host.c`](../test/host.c)** runs the real `ui.c` on a computer with stand-ins for LVGL.
   [`tools/render.py`](../tools/render.py) draws the result with the fonts from the stock image.
+* **[`test/monkey.py`](../test/monkey.py)** gives the stock firmware and the patched one the same random taps and turns and
+  compares every picture outside our own screen.
 * **[`test/emulate.py`](../test/emulate.py)** runs Godox's own loader, packer and saver in an ARM emulator, stock
   against patched, and compares RAM and flash byte for byte.
 * **[`test/boot.py`](../test/boot.py)** boots the whole finished image, from reset to the main screen. It catches what

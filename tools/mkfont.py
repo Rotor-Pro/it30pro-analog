@@ -16,11 +16,20 @@ LOAD_BASE = 0x0800C000
 SRC_FONT  = 0x0806B250         # the stock big digits in the Fuji image; tools/build.py sets the model's own
 NUM, DEN  = 4, 7               # the scale: 42 px -> 24 px (use() changes it)
 SIZES     = {24: (4, 7, 24, 2), 32: (16, 21, 32, 3)}     # line height: scale, line, baseline
+GLYPH_SIZE = 8                 # bytes to a glyph's record; 16 where LVGL was built for large fonts (the iT32). tools/build.py sets it
 GLYPHS    = 17                 # glyph ids 0..16: reserved, space, '.', 0-9, F L O T
 
 
 def _u(d, a, fmt):
     return struct.unpack_from(fmt, d, a - LOAD_BASE)
+
+
+def glyph_record(b):
+    """(where its pixels start, advance in 1/16 px, width, height, offsets) from either kind of record."""
+    if GLYPH_SIZE == 16:
+        return struct.unpack_from('<IIHHhh', b)
+    w0, w, h, ox, oy = struct.unpack_from('<IBBbb', b)
+    return w0 & 0xFFFFF, w0 >> 20, w, h, ox, oy
 
 
 def read_font(d):
@@ -36,13 +45,10 @@ def read_font(d):
     ulist = d[ulist_at - LOAD_BASE:ulist_at - LOAD_BASE + 2 * n]
     glyphs = []
     for g in range(GLYPHS):
-        w0, w1 = _u(d, gdsc + 8 * g, '<II')
-        bw, bh = w1 & 0xFF, (w1 >> 8) & 0xFF
-        ox, oy = struct.unpack('bb', bytes([(w1 >> 16) & 0xFF, (w1 >> 24) & 0xFF]))
-        idx = w0 & 0xFFFFF
+        idx, adv, bw, bh, ox, oy = glyph_record(d[gdsc - LOAD_BASE + GLYPH_SIZE * g:])
         raw = d[bitmap - LOAD_BASE + idx:bitmap - LOAD_BASE + idx + (bw * bh + 1) // 2]
         px = [(raw[i // 2] >> (4 if i % 2 == 0 else 0)) & 15 for i in range(bw * bh)]
-        glyphs.append(dict(adv=(w0 >> 20) & 0xFFF, w=bw, h=bh, ox=ox, oy=oy, px=px))
+        glyphs.append(dict(adv=adv, w=bw, h=bh, ox=ox, oy=oy, px=px))
     return font, line_h, base, cache, cmap, ulist, glyphs
 
 
@@ -130,16 +136,18 @@ def build(d, at, size=24):
     font, cache, cmap, ulist, glyphs = scaled(d, size)
     A_DSC, A_CMAP, A_ULIST, A_GDSC = 32, 56, 76, 76 + len(ulist)
     A_GDSC += (-A_GDSC) % 4
-    A_BITMAP = A_GDSC + 8 * (GLYPHS + 1)
+    A_BITMAP = A_GDSC + GLYPH_SIZE * (GLYPHS + 1)
 
     bitmap, gdsc = bytearray(), bytearray()
     for g in glyphs:
         idx = len(bitmap)
         px = g['px'] + [0] * (len(g['px']) % 2)
         bitmap += bytes((px[i] << 4) | px[i + 1] for i in range(0, len(px), 2))
-        gdsc += struct.pack('<II', idx | (g['adv'] << 20),
-                            g['w'] | (g['h'] << 8) | ((g['ox'] & 0xFF) << 16) | ((g['oy'] & 0xFF) << 24))
-    gdsc += bytes(8)                                    # one spare entry, as the stock table has
+        if GLYPH_SIZE == 16:
+            gdsc += struct.pack('<IIHHhh', idx, g['adv'], g['w'], g['h'], g['ox'], g['oy'])
+        else:
+            gdsc += struct.pack('<IBBbb', idx | g['adv'] << 20, g['w'], g['h'], g['ox'], g['oy'])
+    gdsc += bytes(GLYPH_SIZE)                                    # one spare entry, as the stock table has
 
     out = bytearray(A_BITMAP)
     out[0:28] = font                                    # same glyph routines as every stock font
