@@ -4,7 +4,7 @@
 const GODOX_FILES = 'https://www.godox.com/Downloads/';
 const CAPS = ['Power, aperture and distance in M. Set two; the flash gives the third. The white frame is where the dial is.',
   'The other layout, a table: five apertures at a glance, with what goes with each.',
-  'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet.',
+  'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet, and what to show on a film camera with TTL contacts.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
 // what differs between the two flashes: the key that is held for update mode, Godox's page, and when the screen is up

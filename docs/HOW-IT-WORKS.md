@@ -65,6 +65,17 @@ The patch puts its settings there after the stock packer has run, and takes them
 contains no code that writes flash. A record written by a patched flash is a good record for the stock firmware too,
 which cleans the spare bits the next time it saves. `test/emulate.py` checks all of this with Godox's own code.
 
+## When the screen gives way
+
+Our screen is up in M on the main screen, unless the firmware's camera flag says a camera is talking to the flash
+(`0x2000051E` on the Fuji image; the flag and who sets it are in [FIRMWARE.md](FIRMWARE.md)). Then Godox's screen
+is back, with what the camera reports.
+
+A film camera with TTL contacts of its own, the Nikon FE2 for one, may make the flash set that flag although no
+camera can tell it anything. The setting *On a TTL camera* covers this: with *Calculator* the patch ignores the flag.
+It does not change the flag: Godox's code still sees the camera, as it would without the patch. The setting is the
+lowest bit of the fifth spare byte.
+
 ## Touch
 
 With Touch off, only swipes are read. With Touch on, the strips, the boxes and the table rows become clickable, and

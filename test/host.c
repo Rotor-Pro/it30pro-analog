@@ -4,7 +4,7 @@
      set | dial N | swipe up|down | tap X Y | drag X Y DX | power TENTHS | mode 0|1|2
      camera 0|1 | feet 0|1 | rebuild | restart | show TITLE | dump FILE
    show prints the state in words, dump writes the widget tree for tools/render.py. */
-typedef struct { unsigned mark; unsigned char kept[4], sum, sel, page, line, moved; short drag; unsigned char play, film_was; } host_state;
+typedef struct { unsigned mark; unsigned char kept[5], sum, sel, page, line, moved; short drag; unsigned char play, film_was; } host_state;
 static host_state host_own;
 static unsigned host_now;
 #include "../patch/bounce.h"

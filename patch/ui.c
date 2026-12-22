@@ -121,7 +121,7 @@ static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6
  * only believed once they carry our mark. */
 typedef struct {
     u32 mark;
-    u8 kept[4];                                /* what survives power-off, 7 bits each */
+    u8 kept[5];                                /* what survives power-off, 7 bits each */
     u8 sum;                                    /* the distance, as power + aperture, in thirds of a stop (see the arithmetic) */
     u8 sel, page, line;                        /* where SET has put the selection; 1 = the settings are up, and on which line */
     u8 moved;                                  /* this touch has dragged or swiped: lifting the finger is no tap */
@@ -137,7 +137,7 @@ _Static_assert(sizeof(state) <= 0x40 && 0x40 + sizeof(game) <= 0x200, "our RAM")
 enum { MARK = 0x69543402 };
 enum { NO_GAME, OFFERED, PLAYING };
 enum { ON_POWER = 0, ON_AP_POWER = 1, ON_DISTANCE = 2, ON_AP_DISTANCE = 3 };   /* ..._POWER: the power stays */
-enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LINE_UNITS, LINES };
+enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LINE_UNITS, LINE_CAMERA, LINES };
 
 /* What is kept. The firmware writes its settings to flash as a record of 80 bytes.
    Five of them, 41 to 45, hold one bit each, and its loader masks them with 1: so
@@ -150,7 +150,8 @@ enum { FILM = 0x1F, LIGHT_ON = 0x20, THIRDS_ON = 0x40 };       /* kept[0]: film 
 enum { APERTURE = 0x0F, TOUCH_ON = 0x20, TABLE_ON = 0x40 };    /* kept[1]: the marked aperture in stops from f/1. 0x10 meant "Sliders" while Table was the layout it came with */
 enum { COMP = 0x1F, IN_FEET = 0x20, IN_METRES = 0x40 };        /* kept[2]: compensation in thirds: 0, +1, -1, +2, -2 ...; neither unit chosen: the firmware's */
 enum { BEST = 0x7F };                                          /* kept[3]: the best score in Bounce, in tens: 120 is all there is */
-enum { KEPT = 4 };
+enum { IGNORE_CAMERA = 0x01 };                                 /* kept[4]: ours in M although a camera talks: for film cameras with TTL contacts */
+enum { KEPT = 5 };
 #define save_soon FW(STOCK_SAVE_SOON, void, void)              /* the firmware's own "a setting changed" */
 
 enum { COLUMNS = 5,                            /* the window: one stop under ... three over */
@@ -162,7 +163,7 @@ enum { COLUMNS = 5,                            /* the window: one stop under ...
 static void own(void)                          /* before anything else that is called from outside */
 {
     if (OWN->mark != MARK) {
-        OWN->kept[0] = OWN->kept[1] = OWN->kept[2] = OWN->kept[3] = 0;
+        OWN->kept[0] = OWN->kept[1] = OWN->kept[2] = OWN->kept[3] = OWN->kept[4] = 0;
         OWN->play = NO_GAME;
         OWN->sum = OWN->sel = OWN->page = OWN->line = OWN->moved = 0;
         OWN->drag = 0;
@@ -178,6 +179,8 @@ static void keep(int which, int mask, int bits)
 }
 static int light(void) { return (OWN->kept[0] & LIGHT_ON) != 0; }
 static int sliders(void) { return (OWN->kept[1] & TABLE_ON) == 0; }
+static int ignoring(void) { return (OWN->kept[4] & IGNORE_CAMERA) != 0; }
+static int talking(void) { return CAMERA && !ignoring(); }    /* a camera that our screen gives way to */
 static int touch(void) { return (OWN->kept[1] & TOUCH_ON) != 0; }
 static int feet(void) { int u = OWN->kept[2] & (IN_FEET | IN_METRES); return u ? u == IN_FEET : FEET != 0; }
 static int step(void)  { return OWN->kept[0] & THIRDS_ON ? 1 : 3; }   /* what one click of the wheel is, in thirds */
@@ -325,14 +328,15 @@ enum { TOP_BAR = 30,                           /* Godox's own: nothing in it rea
        /* the sliders */
        TAPE_X = 8, TAPE_W = 304, TAPE_H = 48, TAPE_P = 10, TAPE_F = 62, TAPE_D = 114, SIDE = 51, MID = 100, MID_X = TAPE_X + 2 * SIDE,
        /* the settings: x, width and height of a box; where they are is in LINE_AT */
-       S_LEFT = 8, S_RIGHT = 162, S_HALF = 150, S_FULL = 304, S_H = 30,
+       S_LEFT = 8, S_RIGHT = 162, S_HALF = 150, S_FULL = 304, S_H = 25, S_Y = 29, S_DY = 28,   /* five rows */
        KNOB_MID = 160, KNOB_STEP = 8 };        /* compensation: its zero, and pixels to a third */
 
 static const struct { u8 x, y; u16 w; const char *name; } LINE_AT[LINES] = {
-    { S_LEFT, 32, S_HALF, "ISO" },    { S_RIGHT, 32, S_HALF, "Steps" },
-    { S_LEFT, 66, S_FULL, "Comp." },
-    { S_LEFT, 100, S_HALF, "Layout" }, { S_RIGHT, 100, S_HALF, "Screen" },
-    { S_LEFT, 134, S_HALF, "Touch" },  { S_RIGHT, 134, S_HALF, "Units" } };
+    { S_LEFT, S_Y, S_HALF, "ISO" },    { S_RIGHT, S_Y, S_HALF, "Steps" },
+    { S_LEFT, S_Y + S_DY, S_FULL, "Comp." },
+    { S_LEFT, S_Y + 2 * S_DY, S_HALF, "Layout" }, { S_RIGHT, S_Y + 2 * S_DY, S_HALF, "Screen" },
+    { S_LEFT, S_Y + 3 * S_DY, S_HALF, "Touch" },  { S_RIGHT, S_Y + 3 * S_DY, S_HALF, "Units" },
+    { S_LEFT, S_Y + 4 * S_DY, S_FULL, "On a TTL camera" } };
 
 static void c_swipe(void *event);
 static void c_touch(void *event);
@@ -379,9 +383,9 @@ static void build(void)
         lv_obj_align(new_label(box, TEXT_17, LINE_AT[i].name), LEFT_MID, 8, 0);
         lv_obj_align(new_label(box, TEXT_20, ""), RIGHT_MID, -8, 0);
         if (i == LINE_COMP) {
-            place(filled(new_box(box, 2, 0)), KNOB_MID - COMP_MAX * KNOB_STEP, 11, 2 * COMP_MAX * KNOB_STEP, 4);
+            place(filled(new_box(box, 2, 0)), KNOB_MID - COMP_MAX * KNOB_STEP, 9, 2 * COMP_MAX * KNOB_STEP, 4);
             filled(new_box(box, 2, 0));
-            place(filled(new_box(box, 0, 0)), KNOB_MID - 1, 6, 2, 14);
+            place(filled(new_box(box, 0, 0)), KNOB_MID - 1, 4, 2, 14);
             filled(new_box(box, 5, 0));
         }
     }
@@ -669,6 +673,7 @@ static void draw_settings(obj **w, const look *c, int iso)
         case LINE_SCREEN: lv_label_set_text(value, light() ? "Light" : "Dark"); break;
         case LINE_TOUCH:  lv_label_set_text(value, touch() ? "On" : "Off"); break;
         case LINE_UNITS:  lv_label_set_text(value, feet() ? "Feet" : "Meters"); break;
+        case LINE_CAMERA: lv_label_set_text(value, ignoring() ? "Calculator" : "Godox"); break;
         case LINE_COMP:
             if (k)
                 lv_label_set_text_fmt(value, "%s%d.%d", k < 0 ? "-" : "+", part / 3, part % 3 * 10 / 3);
@@ -676,11 +681,11 @@ static void draw_settings(obj **w, const look *c, int iso)
                 lv_label_set_text(value, "0");
             ground(lv_obj_get_child(box, 2), c->faint);
             ground(lv_obj_get_child(box, 3), c->amber);
-            place(lv_obj_get_child(box, 3), KNOB_MID + (k < 0 ? k * KNOB_STEP : 0), 11, part * KNOB_STEP, 4);
+            place(lv_obj_get_child(box, 3), KNOB_MID + (k < 0 ? k * KNOB_STEP : 0), 9, part * KNOB_STEP, 4);
             show(lv_obj_get_child(box, 3), k != 0);
             ground(lv_obj_get_child(box, 4), c->idle);
             ground(lv_obj_get_child(box, 5), k || on ? c->amber : c->set);
-            place(lv_obj_get_child(box, 5), KNOB_MID + k * KNOB_STEP - 5, 4, 10, 18);
+            place(lv_obj_get_child(box, 5), KNOB_MID + k * KNOB_STEP - 5, 2, 10, 18);
         }
     }
 }
@@ -745,7 +750,7 @@ static int main_screen_up(void)
 #endif
 }
 
-static int ours_now(void) { return !CAMERA && FLASH_MODE == 1 && main_screen_up() && *user_data(VALUE_BOX); }
+static int ours_now(void) { return !talking() && FLASH_MODE == 1 && main_screen_up() && *user_data(VALUE_BOX); }
 
 /* ---- changing things ------------------------------------------------------ */
 
@@ -855,6 +860,7 @@ static void change(int line, int dir)          /* one click on a line of the set
     case LINE_SCREEN: keep(0, LIGHT_ON, ~OWN->kept[0] & LIGHT_ON); break;
     case LINE_LAYOUT: keep(1, TABLE_ON, ~OWN->kept[1] & TABLE_ON); break;
     case LINE_TOUCH:  keep(1, TOUCH_ON, ~OWN->kept[1] & TOUCH_ON); break;
+    case LINE_CAMERA: keep(4, IGNORE_CAMERA, ~OWN->kept[4] & IGNORE_CAMERA); break;
     case LINE_UNITS:  keep(2, IN_FEET | IN_METRES, feet() ? IN_METRES : IN_FEET); break;
     }
 }
@@ -871,7 +877,7 @@ void c_read(u8 *record, int set_before)
     own();
     if (!main_screen_up())
         return;                                /* another screen: nothing here is ours */
-    active = !CAMERA && FLASH_MODE == 1;
+    active = !talking() && FLASH_MODE == 1;
     if (!active) {
         no_game();
         OWN->sel = OWN->page = OWN->line = 0;  /* next time M starts at the power again */
@@ -900,7 +906,7 @@ void c_read(u8 *record, int set_before)
     /* Redraw only when something the widgets show has changed: the last widget
        keeps a number made of all of it. Down is 0: one drawing takes ours away. */
     if (active) {
-        const u8 shown[] = { OWN->kept[0], OWN->kept[1], OWN->kept[2], OWN->sum, OWN->sel, OWN->page, OWN->line,
+        const u8 shown[] = { OWN->kept[0], OWN->kept[1], OWN->kept[2], OWN->kept[4], OWN->sum, OWN->sel, OWN->page, OWN->line,
                              POWER, FEET, GN_LOW, OWN->play };
         for (i = 0; i < (int)sizeof shown; i++)
             now = (now ^ shown[i]) * 0x01000193u;
@@ -1061,7 +1067,7 @@ void c_pack(u8 *buffer)
    entry.S runs the stock drawer. */
 int c_band(void)
 {
-    return !CAMERA && FLASH_MODE == 1 && BAND_HOLD != 1 && *user_data(VALUE_BOX);
+    return !talking() && FLASH_MODE == 1 && BAND_HOLD != 1 && *user_data(VALUE_BOX);
 }
 
 /* What this build was made with; tools/build.py --verify reads it back. */

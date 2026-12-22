@@ -191,6 +191,12 @@ class Booted(emulate.Flash):
         self.level(self.h['PIN_MENU'], 1)
         self.run(700)
 
+    def ours(self):
+        """Whether our screen is up: the patch's first widget, behind the stock value box, is shown."""
+        box = self.w(self.h['A_VALUE_BOX'])
+        paper = box and self.w(box + 0x10)
+        return bool(paper) and not self.w(paper + 0x1C) & 1
+
     def game(self):
         """struct game of patch/bounce.h, as far as it is needed here."""
         b = bytes(self.u.mem_read(self.h['OWN_RAM'] + 0x40, 92))
@@ -252,9 +258,9 @@ class Booted(emulate.Flash):
     # ---- what the patch knows (patch/ui.c: state)
 
     def own(self):
-        mark, k0, k1, k2, k3, total, sel, page, line, _, _, play = struct.unpack('<I9BxhB', self.u.mem_read(self.h['OWN_RAM'], 17))
+        mark, k0, k1, k2, k3, k4, total, sel, page, line, _, _, play = struct.unpack('<I10BhB', self.u.mem_read(self.h['OWN_RAM'], 17))
         return dict(film=k0 & 31, light=k0 >> 5 & 1, thirds=k0 >> 6 & 1, stop=k1 & 15, sliders=~k1 >> 6 & 1, touch=k1 >> 5 & 1,
-                    comp=((k2 & 31) + 1) // 2 if k2 & 1 else -((k2 & 31) // 2), units=k2 >> 5, sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
+                    comp=((k2 & 31) + 1) // 2 if k2 & 1 else -((k2 & 31) // 2), units=k2 >> 5, ignore=k4 & 1, sum=total, sel=sel, page=page, line=line, play=play, best=k3, power=self.peek(self.h['A_POWER']))
 
 
 def stock_screens(b):
@@ -361,25 +367,38 @@ def check(model, out):
     b.tap(290, 86)
     ok('touch: a tap on the aperture two to the right', b.own()['stop'] == before['stop'] + 2 and b.own()['sel'] == 1)
     shot('sliders after touch')
-    b.settings(True); b.tap(240, 115)
+    b.settings(True); b.tap(240, 97)
     ok('touch: a tap on Screen: dark again', not b.own()['light'])
-    b.drag(150, 80, -40)
+    b.drag(150, 69, -40)
     ok('touch: the compensation slider dragged to minus', b.own()['comp'] < 0)
-    b.tap(80, 115)
+    b.tap(80, 97)
     ok('touch: a tap on Layout: the table', not b.own()['sliders'])
-    b.tap(240, 148)
+    b.tap(240, 125)
     ok('touch: a tap on Units: feet', b.own()['units'] == 1)
     b.settings(False); shot('the table, in feet'); b.settings(True)
-    b.tap(240, 148)
+    b.tap(240, 125)
     ok('once more: meters', b.own()['units'] == 2)
-    b.tap(80, 148)
+    b.tap(80, 125)
     ok('touch: a tap on Touch turns it off', not b.own()['touch'])
     while b.own()['line'] != 6:
         b.set()
     b.wheel(1)
     ok("units with the wheel: feet, and the firmware's own flag is left alone", b.own()['units'] == 1 and b.peek(h['A_FEET']) == 0)
+    b.set(); b.wheel(1)
+    ok('On a TTL camera: Calculator', b.own()['ignore'] == 1 and b.own()['line'] == 7)
+    b.settings(False)
+    b.poke(h['A_CAMERA'], 1); b.run(1500)
+    ok('with it, a camera on the shoe leaves our screen up', b.ours())
+    b.poke(h['A_CAMERA'], 0); b.run(900)
+    b.settings(True)
+    while b.own()['line'] != 7:
+        b.set()
+    b.wheel(1); b.settings(False)
+    b.poke(h['A_CAMERA'], 1); b.run(1500)
+    ok('set back to Godox, the camera brings Godox\'s screen again', b.own()['ignore'] == 0 and not b.ours())
+    b.poke(h['A_CAMERA'], 0); b.run(1500)
     kept = b.own()
-    b.tap(80, 115)
+    b.tap(80, 97)
     ok('and then nothing reacts to a tap', b.own() == kept)
     shot('touch off')
     b.settings(False)
@@ -433,14 +452,18 @@ def check(model, out):
     b.poke(h['A_CAMERA'], 1); b.run(300)
     ok('a camera on the shoe ends it', b.own()['play'] == 0)
     b.poke(h['A_CAMERA'], 0); b.run(600)
+    b.settings(True)                                           # Calculator once more, to see it survive power-off
+    while b.own()['line'] != 7:
+        b.set()
+    b.wheel(1); b.settings(False); b.run(600)
     kept = b.own()
     b.wheel(1); b.wheel(-1)                                    # something for the firmware to save
     b.run(4000)                                                # the firmware's own countdown, then its saver
     again = Booted(patched, h, b.page())
     again.start()
     a = again.own()
-    lost = {k: (kept[k], a[k]) for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'units', 'power', 'best') if a[k] != kept[k]}
-    ok('switched off and on: everything set is still set' + (' -- before, after: %s' % lost if lost else ''), not lost and a['best'] == 47)
+    lost = {k: (kept[k], a[k]) for k in ('film', 'light', 'thirds', 'stop', 'sliders', 'touch', 'comp', 'units', 'ignore', 'power', 'best') if a[k] != kept[k]}
+    ok('switched off and on: everything set is still set' + (' -- before, after: %s' % lost if lost else ''), not lost and a['best'] == 47 and a['ignore'] == 1)
     again.run(900)
     shots.append(('after a restart', again.frame.copy()))
     if out:

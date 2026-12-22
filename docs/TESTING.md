@@ -5,14 +5,16 @@ What has been seen on a real flash, and what has not:
 | | Real flash | Emulator |
 |---|---|---|
 | iT30Pro F | yes, in M with nothing on the shoe | yes |
-| iT30Pro N, L | reported working by their owners | yes |
-| iT30Pro C, S, O | **never** | yes |
+| iT30Pro C, N, S, L | reported working by their owners | yes |
+| iT30Pro O | **never** | yes |
 | iT30Pro F on a Fujifilm digital camera | yes: Godox's own screen comes back | the screen and dial only, with the camera flag set by hand |
 | the other five iT30 Pro on a digital camera | **no report yet** | the same |
 | iT32 with the Sony X5 | yes: in M, the wide panel, settings after power-off, the foot off and on again | yes |
 | iT32 on a Sony digital camera | yes: Godox's own screens come back, in M too | the same |
 | iT32 with another X5 foot | **no report yet** | each kind of foot, set by hand |
 | iT32R | **never** | yes |
+| On a TTL camera: *Calculator* | yes, on an iT32 with the Sony X5 on a Sony digital camera: the calculator stays in M, *Godox* brings Godox's screen back, TTL works as before | yes, on all eight, with the camera flag set by hand: the calculator stays up, *Godox* brings Godox's screen back, the setting survives power-off |
+| An iT32 with the Nikon X5 on a Nikon FE2 | reported: Godox's M screen instead of the calculator. The setting above is meant for this; not yet tried there | can not be simulated: the foot's messages are not modelled |
 
 If you try one of the untested ones, please report what you find, with the model and firmware version.
 
@@ -47,11 +49,12 @@ Godox's own code, so it should be what it was. Point 3 below is how to make sure
 4. Swipe up: settings. Swipe down: back. On the main page, swipe down: Godox's panel.
 5. Touch on: drag a strip, tap a neighbour. Touch off: taps do nothing.
 6. Units: Feet. The distance is in ft, on both layouts.
-7. Switch off and on: your settings and Godox's are still there.
-8. TTL and Multi look and work as before.
-9. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
-10. Wireless, both as master and as receiver.
-11. MENU opens and closes Godox's panel, as before.
+7. On a TTL camera: *Calculator*, then put the flash on such a camera: the calculator stays. *Godox*: Godox's M screen.
+8. Switch off and on: your settings and Godox's are still there.
+9. TTL and Multi look and work as before.
+10. With your camera on the shoe: TTL exposure, HSS, the distance strip, the camera's zoom and compensation.
+11. Wireless, both as master and as receiver.
+12. MENU opens and closes Godox's panel, as before.
 
 If the flash does not start: hold MENU (iT30 Pro) or SET (iT32, iT32R) while you plug it in, and install the stock file (the installer page, `tools/flash.py` or G3). The bootloader
 is not part of the update file, and the patch does not touch it.

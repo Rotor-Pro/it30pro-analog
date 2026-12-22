@@ -23,6 +23,7 @@ Only in M, and only when no camera is talking to the flash. Everywhere else the 
 |---|---|
 | **M**, on a film camera, on a plain hot shoe or cable, or in your hand | the calculator |
 | **M**, on a camera the flash communicates with (the system it was made for) | Godox's own M screen |
+| **M**, on a film camera that the flash takes for a digital one (see below) | Godox's own M screen, or the calculator if you choose |
 | **TTL** and **Multi**, on anything | Godox's own screens |
 
 The flash decides this by whether a camera answers on the data contacts of the shoe, the ones TTL runs over. A film
@@ -33,6 +34,16 @@ calculator returns.
 The iT32 sits on a separate foot, the X5. The calculator shows with the foot attached, whichever camera system it is for.
 Take the foot off and Godox's screen is back until you put it on again.
 
+### Film cameras with TTL contacts
+
+Some film cameras did TTL flash in their own way and have extra contacts in the shoe, the Nikon FE2 for one. Where
+those contacts meet the flash's own, the flash may take the camera for a digital one and show Godox's M screen. It
+cannot do TTL with such a camera either: Godox's flashes speak the digital protocol only.
+
+For these there is a setting, **On a TTL camera**: *Calculator* keeps the calculator up in M although the flash thinks a
+camera is talking. Set it with the flash in your hand, then put it on the camera. It comes as *Godox*, and it should be
+*Godox* again before you use the flash on a digital camera, where the camera may also set the flash's power.
+
 The patch is a layer on top of Godox's firmware. It adds its own code behind Godox's, leads eight places in Godox's
 code to it, and marks the version text with an X. Everything else, the light output and TTL included, is Godox's
 own code, byte for byte. Installing Godox's file again removes it.
@@ -42,8 +53,8 @@ a Fujifilm camera, or an iT32 onto a Sony one. See [docs/TESTING.md](docs/TESTIN
 
 > **This is an unofficial modification, made without Godox.** It may void your warranty. You flash it at your own risk.
 > The Fujifilm iT30 Pro is the one this was made on, and an iT32 with the Sony X5 has been tried the same way. Owners have
-> reported the Nikon and Leica iT30 Pro working on their flashes; the other three and the **iT32R have been tested in an
-> emulator only**. See
+> reported the Canon, Nikon, Sony and Leica iT30 Pro working on their flashes; Olympus / Panasonic and the **iT32R have been
+> tested in an emulator only**. See
 > [docs/TESTING.md](docs/TESTING.md).
 
 ## Installing it
@@ -65,13 +76,13 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v25.bin`, and only if it is byte for byte the build that was tested. To write it to
+That writes `iT30ProF_V1.02_analog_v26.bin`, and only if it is byte for byte the build that was tested. To write it to
 the flash, switch the flash off, hold **MENU** (iT30 Pro) or **SET** (iT32, iT32R) while you plug it into the computer (its
 screen should say "Upgrade"), and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v25.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v26.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -110,6 +121,7 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 | Screen | dark, or light for the sun |
 | Touch | *On*: drag the strips and tap the numbers. *Off*: only swipes count |
 | Units | distances in meters or feet |
+| On a TTL camera | *Godox*, as it comes: when a camera talks to the flash, Godox's screen. *Calculator*: the calculator stays. For [film cameras with TTL contacts](#film-cameras-with-ttl-contacts) |
 
 All of them survive power-off, and so does the aperture.
 
@@ -136,9 +148,9 @@ What it does and does not do, for anyone checking the code:
 | Flash | Firmware | Real flash | Emulator |
 |---|---|---|---|
 | iT30Pro F (Fujifilm) | V1.02 | ✓ | ✓ |
-| iT30Pro C (Canon) | V1.02 | – | ✓ |
+| iT30Pro C (Canon) | V1.02 | ✓ reported by an owner | ✓ |
 | iT30Pro N (Nikon) | V1.02 | ✓ reported by an owner | ✓ |
-| iT30Pro S (Sony) | V1.07 | – | ✓ |
+| iT30Pro S (Sony) | V1.07 | ✓ reported by an owner | ✓ |
 | iT30Pro O (Olympus / Panasonic) | V1.01 | – | ✓ |
 | iT30Pro L (Leica) | V1.01 | ✓ reported by an owner | ✓ |
 | iT32, with any X5 foot | V1.18 | ✓ with the Sony X5 | ✓ |
@@ -169,12 +181,12 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v25.bin` for every stock file it finds, and checks each one. Another version of
+   It builds `out/<name>_analog_v26.bin` for every stock file it finds, and checks each one. Another version of
    clang may give other bytes than the tested build; `tools/patch.py` always gives that one. The tested build was
    made with Apple clang 17.0.0 (clang-1700.6.4.2) and GNU ld 2.24.90 (from Android NDK r10e); with these the bytes
    should come out the same. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v25.bin --send` (needs `pip install hidapi`), or
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v26.bin --send` (needs `pip install hidapi`), or
    with Godox's G3 updater. Device Info then shows, for example, `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.

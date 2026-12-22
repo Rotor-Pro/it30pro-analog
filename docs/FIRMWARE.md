@@ -101,7 +101,8 @@ through LVGL's encoder input (`0x0802C7AC`). Missing that cost two builds.
 | `0x0801D90C` | "a setting changed": starts the countdown |
 
 The packer fills 79 bytes, and byte 79 is free, on every model but Sony, which uses all 80. Bytes 41 to 45 are
-five one-bit flags that the loader masks with 1 on every model. That is where the patch keeps its own settings.
+five one-bit flags that the loader masks with 1 on every model. That is where the patch keeps its own settings: bytes
+41 to 44 hold film speed, layout, aperture, compensation, units and the game's best score, byte 45 *On a TTL camera*.
 
 ## The iT32 and the iT32R
 
@@ -125,3 +126,7 @@ Without its model mark the iT32's firmware restarts for ever, and so does the iT
 the wrong one of the two does not start. The page and `tools/flash.py` refuse to send it.
 
 The iT32's data sheet gives a guide number of 18. The table in its firmware, which Godox's own distance strip uses, says 15.4.
+
+On the iT32 the camera flag (`0x20000AE3`) is set from the X5 foot's serial messages: by any message of type B1 to B9,
+on a Fujifilm foot also by a status message, and from a link state the foot reports. Which foot is attached is at
+`0x200000BC`: 1 Canon, 2 Nikon, 3 Sony, 4 Olympus / Panasonic, 5 Fujifilm, 6 Pentax, 7 Leica.

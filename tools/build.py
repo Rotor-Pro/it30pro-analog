@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 import mkfont
 
-VERSION     = 25
+VERSION     = 26
 BASE        = 0x0800C000
 FREE_END    = 0xA0000          # the hot-shoe MCU's image follows
 # PAYLOAD_END, where the trailer follows, is in models/<image>.h

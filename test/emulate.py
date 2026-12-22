@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(HERE, 'tools'))
 import build
 
 PAGE, SLOTS, RECORD = 0x0800B800, 25, 80
-SPARE, KEPT = 41, 4
+SPARE, KEPT = 41, 5
 RAM_END = 0x20020000
 STOP = 0x08000100
 
@@ -134,7 +134,7 @@ def check(model):
     ok('and the firmware\'s RAM is still the same', same(s.ram(), p.ram()))
 
     own = h['OWN_RAM']
-    mine = [0x75, 0x2A, 0x13, 0x4B]
+    mine = [0x75, 0x2A, 0x13, 0x4B, 0x01]
     p.poke(own + 4, *mine)
     p.save()
     n, r = newest(p.page())
