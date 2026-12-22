@@ -4,9 +4,9 @@ An exposure and distance calculator for the M mode of the **Godox iT30 Pro** and
 shows power, aperture and distance together, for the film speed you set. Set two of them and it gives you the third,
 so you can read the exact settings off the flash instead of working them out from a guide number.
 
-<img src="docs/img/on-a-film-camera.jpg" width="560" alt="An iT32 on a film camera. Its screen shows power 1/64, aperture f/1.4 and distance 1.9 m, each on its own slider.">
+<img src="docs/img/on-a-film-camera.jpg" width="560" alt="An iT30 Pro on a Minolta CLE. Its screen shows power 1/64, aperture f/1.4 and distance 1.9 m, each on its own slider.">
 
-*An iT32 on a film camera: at 1/64 and f/1.4 the light is right at 1.9 m.*
+*An iT30 Pro on a Minolta CLE: at 1/64 and f/1.4 the light is right at 1.9 m.*
 
 The two layouts, the settings page and the light screen:
 
@@ -23,7 +23,7 @@ Only in M, and only when no camera is talking to the flash. Everywhere else the 
 |---|---|
 | **M**, on a film camera, on a plain hot shoe or cable, or in your hand | the calculator |
 | **M**, on a camera the flash communicates with (the system it was made for) | Godox's own M screen |
-| **M**, on a film camera that the flash takes for a digital one (see below) | Godox's own M screen, or the calculator if you choose |
+| **M**, on a film camera with TTL contacts ([see below](#on-a-film-camera)) | Godox's own M screen, or the calculator if you choose |
 | **TTL** and **Multi**, on anything | Godox's own screens |
 
 The flash decides this by whether a camera answers on the data contacts of the shoe, the ones TTL runs over. A film
@@ -34,15 +34,15 @@ calculator returns.
 The iT32 sits on a separate foot, the X5. The calculator shows with the foot attached, whichever camera system it is for.
 Take the foot off and Godox's screen is back until you put it on again.
 
-### Film cameras with TTL contacts
+### On a film camera
 
-Some film cameras did TTL flash in their own way and have extra contacts in the shoe, the Nikon FE2 for one. Where
-those contacts meet the flash's own, the flash may take the camera for a digital one and show Godox's M screen. It
-cannot do TTL with such a camera either: Godox's flashes speak the digital protocol only.
-
-For these there is a setting, **On a TTL camera**: *Calculator* keeps the calculator up in M although the flash thinks a
-camera is talking. Set it with the flash in your hand, then put it on the camera. It comes as *Godox*, and it should be
-*Godox* again before you use the flash on a digital camera, where the camera may also set the flash's power.
+* **Sony foot:** the Sony versions (iT30 Pro S, X5 S) have Sony's longer foot, which may not fit a film camera's plain
+  shoe. If you are buying a flash for film, take another version.
+* **Older TTL cameras:** newer systems kept the shoe contacts of the older ones although the signals changed (Nikon's
+  film TTL and its digital i-TTL, for example). On a film camera like the Nikon FE2 the flash may therefore take it for
+  a digital camera and show Godox's M screen instead of the calculator. The setting **On a TTL camera** decides:
+  *Godox*, as it comes, shows Godox's screen whenever the flash sees a TTL camera. *Calculator* keeps the calculator in M; set
+  it with the flash in your hand. Either way, swipe down for TTL as usual.
 
 The patch is a layer on top of Godox's firmware. It adds its own code behind Godox's, leads eight places in Godox's
 code to it, and marks the version text with an X. Everything else, the light output and TTL included, is Godox's
@@ -121,7 +121,7 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 | Screen | dark, or light for the sun |
 | Touch | *On*: drag the strips and tap the numbers. *Off*: only swipes count |
 | Units | distances in meters or feet |
-| On a TTL camera | *Godox*, as it comes: when a camera talks to the flash, Godox's screen. *Calculator*: the calculator stays. For [film cameras with TTL contacts](#film-cameras-with-ttl-contacts) |
+| On a TTL camera | *Godox*, as it comes: when a camera talks to the flash, Godox's screen. *Calculator*: the calculator stays. For [film cameras with TTL contacts](#on-a-film-camera) |
 
 All of them survive power-off, and so does the aperture.
 
@@ -156,16 +156,12 @@ What it does and does not do, for anyone checking the code:
 | iT32, with any X5 foot | V1.18 | ✓ with the Sony X5 | ✓ |
 | iT32R (round head), with any X5 foot | V1.02 | – **untested** | ✓ |
 
-The shoe does not matter for a film camera, but the firmware does: use the one for the flash you have. The iT32 and the
+Use the firmware for the flash you have; on a film camera the shoe matters only as [above](#on-a-film-camera). The iT32 and the
 iT32R are two flashes; each starts only with its own firmware.
 
 **The iT32R is untested so far.** It has run in an emulator, never on the flash. Its distances are unproven as well: Godox's
 firmware gives the round head the same figures as the iT32. If you have one, try the light with a digital camera
 first, and please [tell us](https://github.com/Rotor-Pro/it30pro-analog/issues) how it went.
-
-One exception to "the shoe does not matter": the Sony versions of the iT30 Pro and of the X5 have Sony's foot, which is longer at the front because
-of its row of data pins. It may not go into the plain shoe of many film cameras. If you are buying a flash for a
-film camera, one of the other versions is the safer choice.
 
 ## Building it yourself
 
