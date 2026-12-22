@@ -83,5 +83,6 @@ The flash cannot be read back, so its answers are all there is to go by.
 * What happens after an interrupted transfer. Godox's own instructions (hold MENU or SET, plug in) imply the bootloader
   survives it, and the update file does not contain the bootloader, but it has not been tried here.
 * How the other models' bootloaders answer. An iT30Pro L answered every block with another code than `05`, and worked
-  afterwards; which code has not been reported yet. An iT32 was written by the page and worked. Nothing is known for C, N, S, O and the iT32R. Their trailers follow the same
+  afterwards; which code has not been reported yet. An iT32 was written by the page and worked, and so was another iT32 that answered every block with 09. The page and
+  `tools/flash.py` take 09 as a good answer since. Nothing is known for O and the iT32R. Their trailers follow the same
   naming, and G3 has one code path for all of them.

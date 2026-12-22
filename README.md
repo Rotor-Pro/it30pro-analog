@@ -76,13 +76,13 @@ git clone https://github.com/Rotor-Pro/it30pro-analog && cd it30pro-analog
 python3 tools/patch.py ~/Downloads/Godox_Firmware_iT30ProF_V1.02.zip
 ```
 
-That writes `iT30ProF_V1.02_analog_v26.bin`, and only if it is byte for byte the build that was tested. To write it to
+That writes `iT30ProF_V1.02_analog_v27.bin`, and only if it is byte for byte the build that was tested. To write it to
 the flash, switch the flash off, hold **MENU** (iT30 Pro) or **SET** (iT32, iT32R) while you plug it into the computer (its
 screen should say "Upgrade"), and run:
 
 ```bash
 python3 -m venv venv && venv/bin/pip install hidapi
-venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v26.bin --send
+venv/bin/python tools/flash.py iT30ProF_V1.02_analog_v27.bin --send
 ```
 
 `flash.py` writes Godox's own `.bin` back the same way. To compile the patch yourself instead, see
@@ -106,10 +106,11 @@ Use Chrome or Edge from a `.deb` or `.rpm` package: Snap and Flatpak versions ma
 | | |
 |---|---|
 | **SET** | moves the selection: power → aperture → distance → aperture → power |
+| **Hold SET** | about a second: the settings, and again to go back. While Godox's lock is on, holding SET only unlocks, as always |
 | **Dial** | changes what is selected |
 | **The answer** | is the number that moves by itself. On the aperture, the number SET came from stays as it is |
 | **Shaded** | what negative film still takes: one stop under to three over |
-| **Swipe up** | settings. Swipe down, or up again, to go back |
+| **Swipe up** | the settings too. Swipe down, or up again, to go back |
 | **Swipe down** on the main page | Godox's own panel, as always |
 
 | Setting | |
@@ -177,12 +178,12 @@ There are no firmware files here, neither Godox's nor patched ones. The installe
    python3 tools/build.py
    ```
 
-   It builds `out/<name>_analog_v26.bin` for every stock file it finds, and checks each one. Another version of
+   It builds `out/<name>_analog_v27.bin` for every stock file it finds, and checks each one. Another version of
    clang may give other bytes than the tested build; `tools/patch.py` always gives that one. The tested build was
    made with Apple clang 17.0.0 (clang-1700.6.4.2) and GNU ld 2.24.90 (from Android NDK r10e); with these the bytes
    should come out the same. `--fnumber` and
    `--iso` choose what the flash starts with (f/8 and ISO 400 otherwise).
-4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v26.bin --send` (needs `pip install hidapi`), or
+4. Write it to the flash: `python3 tools/flash.py out/<name>_analog_v27.bin --send` (needs `pip install hidapi`), or
    with Godox's G3 updater. Device Info then shows, for example, `X1.02` instead of `V1.02`.
 
 `python3 tools/mkweb.py --check` says whether the patch the page carries is what this source builds.

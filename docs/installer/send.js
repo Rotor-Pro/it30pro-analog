@@ -12,7 +12,8 @@
 'use strict';
 
 const G3 = { VID: 0x0483, PID: 0x572B, BLOCK: 1024, PAYLOADS: [0xA8000, 0xE1000], LIMIT: 30000,
-  STARTED: 0x01, ERASED: 0x03, WRITTEN: 0x05 };        // the answers a transfer that worked has shown; nobody has seen a refusal
+  STARTED: 0x01, ERASED: 0x03, WRITTEN: 0x05,          // the answers a transfer that worked has shown; nobody has seen a refusal
+  ALSO_WRITTEN: [0x09] };                              // what other bootloaders answer to a block: an iT30Pro L and an iT32 answered 09, and worked
 
 /** Whether a browser's user agent is one of a Linux computer. Everything the page says about Linux hangs on this. */
 const onLinux = ua => /Linux/.test(ua) && !/Android|CrOS|Windows|Macintosh/.test(ua);
@@ -134,7 +135,7 @@ async function g3Send(io, file, progress, limit) {
       for (let i = 0; i < G3.BLOCK; i += 64) await io.write(payload.subarray(n * G3.BLOCK + i, n * G3.BLOCK + i + 64));
       r = await g3Reply(io, limit);
       if (!r) throw new G3Error('the flash stopped answering', done, true);
-      hear(n, r[2], G3.WRITTEN);
+      hear(n, G3.ALSO_WRITTEN.includes(r[2]) ? G3.WRITTEN : r[2], G3.WRITTEN);
       done = n + 1;
       progress('write', done, blocks);
     }

@@ -14,6 +14,7 @@ What has been seen on a real flash, and what has not:
 | iT32 with another X5 foot | **no report yet** | each kind of foot, set by hand |
 | iT32R | **never** | yes |
 | On a TTL camera: *Calculator* | yes, on an iT32 with the Sony X5 on a Sony digital camera: the calculator stays in M, *Godox* brings Godox's screen back, TTL works as before | yes, on all eight, with the camera flag set by hand: the calculator stays up, *Godox* brings Godox's screen back, the setting survives power-off |
+| Holding SET for the settings, and the lock | **not yet on a real flash** | yes, on all eight: a held SET opens and closes the settings and moves nothing else; with Godox's lock on, SET, a held SET and the dial leave the calculator alone |
 | An iT32 with the Nikon X5 on a Nikon FE2 | reported: Godox's M screen instead of the calculator. The setting above is meant for this; not yet tried there | can not be simulated: the foot's messages are not modelled |
 
 If you try one of the untested ones, please report what you find, with the model and firmware version.
@@ -47,7 +48,7 @@ Godox's own code, so it should be what it was. Point 3 below is how to make sure
 3. Fire at 1/1, 1/8 and 1/64: the light changes by what the screen says. A flash meter, or a digital camera in manual
    with a plain sync cable, will do.
 4. Swipe up: settings. Swipe down: back. On the main page, swipe down: Godox's panel.
-5. Touch on: drag a strip, tap a neighbour. Touch off: taps do nothing.
+5. Hold SET: the settings. Hold it again: back. Touch on: drag a strip, tap a neighbour. Touch off: taps do nothing.
 6. Units: Feet. The distance is in ft, on both layouts.
 7. On a TTL camera: *Calculator*, then put the flash on such a camera: the calculator stays. *Godox*: Godox's M screen.
 8. Switch off and on: your settings and Godox's are still there.

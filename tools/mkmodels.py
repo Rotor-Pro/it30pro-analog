@@ -80,6 +80,7 @@ RAM = {
     'A_SET_KEY':     (0x20000A00, 'SET as last read'),
     'A_DIAL_GROUP':  (0x20000A14, "LVGL's focus group"),
     'A_TICK':        (0x20000AC0, "LVGL's clock, ms"),
+    'A_LOCKED':      (0x200005BA, "1 = Godox's lock is on (the panel's lock tile); a held SET unlocks"),
     'A_LOCKS':       (0x2000007A, 'bit 1: the wheel is ignored, just after "turn the dial to unlock"'),
     'A_MAIN_SCREEN': (0x20000648, 'widget handles from here on'),
     'A_VALUE_BOX':   (0x20001298, ''),

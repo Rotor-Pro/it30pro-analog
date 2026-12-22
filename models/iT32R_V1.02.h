@@ -51,6 +51,7 @@
 #define A_SET_KEY                    0x20001040  /* SET as last read */
 #define A_DIAL_GROUP                 0x20001054  /* LVGL's focus group */
 #define A_TICK                       0x20001100  /* LVGL's clock, ms */
+#define A_LOCKED                     0x20000B88  /* 1 = Godox's lock is on (the panel's lock tile); a held SET unlocks */
 #define A_LOCKS                      0x200000A6  /* bit 1: the wheel is ignored, just after "turn the dial to unlock" */
 #define A_MAIN_SCREEN                0x20000C28  /* widget handles from here on */
 #define A_VALUE_BOX                  0x200019AC

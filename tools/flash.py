@@ -33,6 +33,7 @@ PAYLOADS = {0xA8000: 'iT30 Pro', 0xE1000: 'iT32 or iT32R'}    # main image + hot
 BLOCK = 1024
 LOAD = 0x0800C000
 GOOD = {0x00: 0x01, 0x02: 0x03, 0x08: 0x05}   # the answers a transfer that worked has shown; nobody has seen a refusal
+ALSO_WRITTEN = {0x09}                  # what other bootloaders answer to a block: an iT30Pro L and an iT32 answered 09, and worked
 REPLY_LIMIT = 30.0                     # seconds; G3 gives up after about 5
 
 
@@ -169,7 +170,7 @@ def send(payload, name, logpath):
                 last = time.monotonic()
             elif kind == 'data' and (i - 3) % 17 == 16:
                 r = wait_reply(dev, log, 'block %d' % done)
-                odd += r[2] != GOOD[0x08]
+                odd += r[2] != GOOD[0x08] and r[2] not in ALSO_WRITTEN
                 heard[r[2]] = heard.get(r[2], 0) + 1
                 done += 1
                 if done % 56 == 0 or done == 1:
@@ -177,7 +178,7 @@ def send(payload, name, logpath):
         log('end', note='all %d blocks answered' % done)
         print('sent: %d blocks in %.1f s' % (done, time.monotonic() - t0))
         print('the flash confirmed every part' if not odd else
-              'WARNING: %d answers are not the ones a good transfer gives. The flash said: %s (a good transfer: 01 x 1, 03 x 1, 05 x %d).\n'
+              'WARNING: %d answers are not the ones a good transfer gives. The flash said: %s (a good transfer: 01 x 1, 03 x 1, 05 or 09 x %d).\n'
               'If every block got the same answer, switch the flash on and look whether Device Info shows the new version. Please report that line.'
               % (odd, ', '.join('%02X x %d' % kv for kv in sorted(heard.items())), blocks))
     finally:

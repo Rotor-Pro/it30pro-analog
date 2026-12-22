@@ -122,9 +122,12 @@ function fakeFlash(id, opts = {}) {
     const told = await g3Send(picky.io, f, () => {}, 200);
     check(told.blocks === 672 && told.odd.join() === '299', 'one unknown answer among 672 blocks is noticed, and named');
     check(g3Said(told) === '06 × 1' && !g3OneAnswer(told), 'and the page can say what the answer was');
-    const dialect = fakeFlash('iT30ProL', { blockAnswer: 0x09 });
+    const nine = fakeFlash('iT30ProL', { blockAnswer: 0x09 });
+    const fine = await g3Send(nine.io, f, () => {}, 200);
+    check(!fine.odd.length && same(nine.memory, f.subarray(0, PATCHES.F.payload)), 'a flash that answers every block with 09, as the iT30Pro L and some iT32 do: a good transfer');
+    const dialect = fakeFlash('iT30ProL', { blockAnswer: 0x0B });
     const heard = await g3Send(dialect.io, f, () => {}, 200);
-    check(heard.odd.length === 672 && g3Said(heard) === '09 × 672' && g3OneAnswer(heard) === '09', 'a flash that answers every block with another code: all 672 named, as one answer');
+    check(heard.odd.length === 672 && g3Said(heard) === '0B × 672' && g3OneAnswer(heard) === '0B', 'a flash that answers every block with another code: all 672 named, as one answer');
     check(same(dialect.memory, f.subarray(0, PATCHES.F.payload)), 'and it was still sent the whole image');
     check(!g3Fits('iT32R_V1.02.bin', 'iT32') && !g3Fits('iT32_V1.18.bin', 'iT32R') && g3Fits('iT32_V1.18.bin', 'iT32'), 'an iT32 does not take the iT32R\'s file, nor the other way round');
     check(['iT30ProS', 'iT30S', 'V480S'].every(x => g3Fits('iT30ProSiT30SV480S_V1.07.bin', x)) && !g3Fits('iT30ProF_V1.02.bin', 'iT30Pro') && !g3Fits('iT30ProF_V1.02.bin', ''), 'a file that names several flashes fits each of them, and half a name fits nothing');

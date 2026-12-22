@@ -181,6 +181,13 @@ class Booted(emulate.Flash):
         self.level(self.h['PIN_SET'], 1)
         self.run(450)
 
+    def hold(self, ticks=1600):
+        """SET held down a while, then let go."""
+        self.level(self.h['PIN_SET'], 0)
+        self.run(ticks)
+        self.level(self.h['PIN_SET'], 1)
+        self.run(700)
+
     def menu(self):
         """The MENU key. The key scan only takes a key that is down alone: the power key (A 0) has to be up."""
         self.level(self.h['PIN_POWER'], 1)
@@ -337,6 +344,16 @@ def check(model, out):
     b.wheel(-3)
     ok('and comes back at once', b.own()['power'] == 30)
     shot('the distance selected')
+    sel = b.own()['sel']
+    b.hold()
+    ok('SET held: the settings, and the selection did not move', b.own()['page'] == 1 and b.own()['sel'] == sel)
+    b.hold()
+    ok('SET held again: back to the calculator', b.own()['page'] == 0)
+    b.poke(h['A_LOCKED'], 1); b.run(300)
+    kept = (b.own()['page'], b.own()['sel'], b.own()['sum'], b.own()['power'])
+    b.set(); b.wheel(2); b.level(h['PIN_SET'], 0); b.run(1200); b.level(h['PIN_SET'], 1); b.run(600)
+    ok("locked: SET, the dial and a held SET leave ours alone (Godox's lock decides)", (b.own()['page'], b.own()['sel'], b.own()['sum'], b.own()['power']) == kept)
+    b.poke(h['A_LOCKED'], 0); b.run(600)
     b.settings(True)
     ok('swipe up: the settings', b.own()['page'] == 1)
     shot('settings')

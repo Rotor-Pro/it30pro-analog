@@ -76,6 +76,12 @@ camera can tell it anything. The setting *On a TTL camera* covers this: with *Ca
 It does not change the flag: Godox's code still sees the camera, as it would without the patch. The setting is the
 lowest bit of the fifth spare byte.
 
+## SET
+
+A short press of SET acts when it is let go; a press held for 0.8 s opens our settings or closes them, and does nothing
+else. In the game, SET fires at once. While Godox's lock is on (its flag is in `models/`, `A_LOCKED`), SET and the dial
+are Godox's alone: holding SET for two seconds unlocks the flash, as without the patch.
+
 ## Touch
 
 With Touch off, only swipes are read. With Touch on, the strips, the boxes and the table rows become clickable, and

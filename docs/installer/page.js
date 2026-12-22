@@ -4,7 +4,7 @@
 const GODOX_FILES = 'https://www.godox.com/Downloads/';
 const CAPS = ['Power, aperture and distance in M. Set two; the flash gives the third. The white frame is where the dial is.',
   'The other layout, a table: five apertures at a glance, with what goes with each.',
-  'Swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet, and what to show on a film camera with TTL contacts.',
+  'Hold SET or swipe up for the settings: film speed, steps, compensation, layout, screen, touch, meters or feet, and what to show on a film camera with TTL contacts.',
   'A light screen for the sun.'];
 const POS = [[-21, -21], [-522, -21], [-21, -300], [-522, -300]], POS_S = [[-14, -14], [-348, -14], [-14, -200], [-348, -200]];
 // what differs between the two flashes: the key that is held for update mode, Godox's page, and when the screen is up
@@ -269,7 +269,7 @@ function finished(result) {
   $('r-install').innerHTML = S.back
     ? `Done. Unplug the flash and switch it on. It is as Godox made it; Device Info shows <code>${v}</code>.`
     : `${result ? 'Done: the flash confirmed every part. Unplug it' : 'Done. Unplug the flash'} and switch it on. Menu → Device Info now shows <code>X${v.slice(1)}</code> instead of <code>${v}</code>.
-    <div class="after"><h3>${KIND().after}</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Swipe up</b> for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
+    <div class="after"><h3>${KIND().after}</h3><ul><li><b>SET</b> moves the selection: power, aperture, distance.</li><li><b>The dial</b> changes what is selected.</li><li><b>Hold SET</b>, or swipe up, for film speed and the other settings.</li></ul><p class="small" style="margin:10px 0 0">There is one more thing on it. Not every film stops at ISO 6400.</p></div>`;
 }
 
 // the flash's screen beside the steps

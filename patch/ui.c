@@ -105,6 +105,7 @@ static const look LIGHT = { 0xFFFF, 0x0000, 0xFFFF, 0x39E8, 0x8C72, 0x9D14, 0xD6
 #define GN_LOW      RAM8(A_GN_LOW)             /* 1 = the wide panel is out: less far */
 #define SCREEN_NO   RAM8(A_SCREEN_NO)          /* 0 = the main screen without wireless */
 #define FEET        RAM8(A_FEET)               /* only a camera sets it: the stock menus have no line for it */
+#define LOCKED      RAM8(A_LOCKED)             /* 1 = Godox's lock is on: keys do nothing, a held SET (2 s) unlocks */
 #define WHEEL_IDLE  (RAM8(A_LOCKS) & 2)        /* just unlocked by the wheel: the clicks too many change nothing */
 
 #define MAIN_SCREEN OBJ(A_MAIN_SCREEN)
@@ -128,6 +129,8 @@ typedef struct {
     short drag;                                /* pixels dragged that have not made a step yet */
     u8 play;                                   /* Bounce: NO_GAME, or OFFERED in the ISO line, or PLAYING */
     u8 film_was;                               /* the film speed as it was when the settings were opened: the way to the game leads past all of them */
+    u8 set_used;                               /* this press of SET has done its work (or was Godox's, to unlock): letting go does nothing */
+    u32 set_at;                                /* when SET went down, on LVGL's clock */
 } state;
 #ifndef HOST_TEST
 #define OWN ((volatile state *)OWN_RAM)
@@ -136,6 +139,7 @@ _Static_assert(sizeof(state) <= 0x40 && 0x40 + sizeof(game) <= 0x200, "our RAM")
 #endif
 enum { MARK = 0x69543402 };
 enum { NO_GAME, OFFERED, PLAYING };
+enum { HOLD_MS = 800 };                         /* SET held this long: the settings, or back */
 enum { ON_POWER = 0, ON_AP_POWER = 1, ON_DISTANCE = 2, ON_AP_DISTANCE = 3 };   /* ..._POWER: the power stays */
 enum { LINE_ISO, LINE_STEPS, LINE_COMP, LINE_LAYOUT, LINE_SCREEN, LINE_TOUCH, LINE_UNITS, LINE_CAMERA, LINES };
 
@@ -339,6 +343,7 @@ static const struct { u8 x, y; u16 w; const char *name; } LINE_AT[LINES] = {
     { S_LEFT, S_Y + 4 * S_DY, S_FULL, "On a TTL camera" } };
 
 static void c_swipe(void *event);
+static void flip(int up);
 static void c_touch(void *event);
 static void c_paint(void *event);
 
@@ -882,14 +887,28 @@ void c_read(u8 *record, int set_before)
         no_game();
         OWN->sel = OWN->page = OWN->line = 0;  /* next time M starts at the power again */
     } else if (record[0xE] == 1 && !set_before) {  /* SET just went down */
-        if (playing()) {
+        OWN->set_at = NOW;
+        OWN->set_used = LOCKED != 0;           /* locked: this press is Godox's, to unlock */
+        if (OWN->set_used)
+            ;
+        else if (playing()) {                  /* the game fires at once */
             int over = GAME->phase == OVER;
+            OWN->set_used = 1;
             bounce_set(GAME, NOW);
             if (over && GAME->phase != OVER)   /* another game: what there is to beat now */
                 GAME->best_before = OWN->kept[3] & BEST;
-        } else if (OWN->play == OFFERED)
+        } else if (OWN->play == OFFERED) {
+            OWN->set_used = 1;
             new_game();
-        else if (OWN->page)
+        }
+    } else if (record[0xE] == 1) {             /* SET held */
+        if (!OWN->set_used && !LOCKED && NOW - OWN->set_at >= HOLD_MS) {
+            OWN->set_used = 1;
+            flip(!OWN->page);                  /* the settings, or back: no swipe needed */
+        }
+    } else if (set_before && !OWN->set_used && !LOCKED) {   /* let go before that: one step */
+        OWN->set_used = 1;
+        if (OWN->page)
             OWN->line = (OWN->line + 1) % LINES;
         else if (OWN->sel == ON_AP_POWER)
             choose(Q_DISTANCE);
@@ -921,6 +940,15 @@ void c_read(u8 *record, int set_before)
 }
 
 /* A swipe. Up: the settings, or back. Down: back (on the main page it is Godox's panel that comes). */
+/* Our settings up (1) or down (0): by a swipe, or by holding SET. */
+static void flip(int up)
+{
+    no_game();
+    if (up && !OWN->page)
+        OWN->film_was = OWN->kept[0] & FILM;
+    OWN->page = up;
+}
+
 static void c_swipe(void *event)
 {
     int dir;
@@ -933,10 +961,7 @@ static void c_swipe(void *event)
         return;                                /* sideways: a finger on a strip, c_touch has it */
     OWN->moved = 1;                            /* lifting the finger is no tap */
     OWN->drag = 0;
-    no_game();
-    if (dir == SWIPE_UP && !OWN->page)
-        OWN->film_was = OWN->kept[0] & FILM;
-    OWN->page = dir == SWIPE_UP && !OWN->page;
+    flip(dir == SWIPE_UP && !OWN->page);
 }
 
 /* A finger on one of our boxes, when touch is on. What is dragged follows the
@@ -1020,7 +1045,7 @@ static void c_touch(void *event)
 int c_dial(int dir)
 {
     own();
-    if (!ours_now() || WHEEL_IDLE)
+    if (!ours_now() || WHEEL_IDLE || LOCKED)
         return 0;                              /* the stock handler knows what to do, or not to */
     if (playing())
         bounce_dial(GAME, dir, NOW);
